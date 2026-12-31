@@ -10,6 +10,13 @@ export function el(className, { tag = 'div', text, label, kids = [] } = {}) {
   return node;
 }
 
+/** Tells the gates what a thing on the page is: see shared/testBridge.js. */
+export function mark(node, role, id) {
+  node.dataset.hitRole = role;
+  node.dataset.hitId = id;
+  return node;
+}
+
 export function picture(file, className = 'pic') {
   const img = document.createElement('img');
   img.className = className;

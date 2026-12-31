@@ -7,6 +7,13 @@ export function el(tag, className = '', html = '') {
   return node;
 }
 
+/** Tells the test bridge what a thing on the page is: see shared/testBridge.js. */
+export function mark(node, role, id) {
+  node.dataset.hitRole = role;
+  node.dataset.hitId = id;
+  return node;
+}
+
 /** A picture button; `label` is for screen readers only. */
 export function button(className, label, html, onPress) {
   const btn = el('button', className, html);

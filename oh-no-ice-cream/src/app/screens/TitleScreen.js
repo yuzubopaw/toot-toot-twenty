@@ -1,27 +1,20 @@
-import { chromeButton, muteButton } from '../../ui/buttons.js';
-import { el, picture, place } from '../../ui/dom.js';
-import { GAMES, GEAR, PLAY } from '../../ui/icons.js';
-import { bundleParentHref } from '../gate.js';
+import { chromeButton, gamesButton, muteButton } from '../../ui/buttons.js';
+import { el, mark, picture, place } from '../../ui/dom.js';
+import { GEAR, PLAY } from '../../ui/icons.js';
 import { onActivate } from '../input/pointer.js';
 import { titleLayout } from '../layout.js';
 
 export function renderTitleScreen(root, ctx) {
-  const href = bundleParentHref(location.pathname);
-  const gate = href && el('chrome-btn', { tag: 'a', label: 'All games' });
-  if (gate) {
-    gate.href = href;
-    gate.innerHTML = GAMES;
-  }
-  const play = el('play-btn', { tag: 'button', label: 'Play', kids: [picture('scoop-strawberry', 'play-scoop')] });
+  const play = mark(el('play-btn', { tag: 'button', label: 'Play', kids: [picture('scoop-strawberry', 'play-scoop')] }), 'chrome', 'play');
   play.insertAdjacentHTML('beforeend', PLAY);
   onActivate(play, () => {
     ctx.sound.play('hop');
     ctx.go('map');
   });
   const parts = {
-    gate,
+    settings: chromeButton(GEAR, 'Settings for grown-ups', 'settings', () => ctx.go('settings')),
+    games: gamesButton(),
     mute: muteButton(ctx),
-    settings: chromeButton(GEAR, 'Settings for grown-ups', () => ctx.go('settings')),
     word: el('word', { kids: [el('word-text', { tag: 'h1', text: 'Oh-No Ice Cream' })] }),
     bunny: el('figure is-bobbing', { kids: [picture('customer-bunny-happy')] }),
     cart: el('figure', { kids: [picture('cart')] }),

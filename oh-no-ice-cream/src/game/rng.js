@@ -1,13 +1,5 @@
 /** Seeded RNG used by tests and trips. */
-export function mulberry32(seed) {
-  let t = seed >>> 0;
-  return function rng() {
-    t += 0x6d2b79f5;
-    let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { createMulberry32 as mulberry32 } from '../../../shared/testBridge.js';
 
 export function shuffle(list, rng) {
   const a = list.slice();

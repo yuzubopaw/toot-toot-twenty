@@ -62,6 +62,8 @@ export const RECIPES = Object.freeze({
 });
 
 export const MASTER_GAIN = 0.9;
+/** Leaves room for a cheer under the recorded voice. */
+export const VOICE_GAIN = 0.85;
 export const SFX_NAMES = Object.freeze(Object.keys(RECIPES));
 
 function impulse(ctx, seconds) {
@@ -74,7 +76,7 @@ function impulse(ctx, seconds) {
   return buffer;
 }
 
-/** Output chain with a small room, a soft top end and a safety limiter. */
+/** Output chain with a small room, a soft top end and a safety limiter. `voice` takes recorded speech. */
 export function buildOutput(ctx) {
   const input = ctx.createGain();
   const soften = ctx.createBiquadFilter();
@@ -95,8 +97,12 @@ export function buildOutput(ctx) {
   room.connect(wet);
   wet.connect(limiter);
   limiter.connect(master);
+  // The voice skips the room and the soft top end: clear words come first.
+  const voice = ctx.createGain();
+  voice.gain.value = VOICE_GAIN;
+  voice.connect(master);
   master.connect(ctx.destination);
-  return { input, master };
+  return { input, voice, master };
 }
 
 function envelope(ctx, t, { attack, dur, gain, hold = 0 }) {

@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClock } from '../src/app/clock.js';
 import { createBurrowCue, showsArc } from '../src/app/play/hopCues.js';
 import { factWeigher, recordFact, strength } from '../src/game/facts.js';
-import { promptLine, retryLine, showLine, winLine } from '../src/game/lines.js';
+import { speakDurationMs, resolveVoiceClips } from '../../shared/voiceManifest.js';
+import { numberWords } from '../../shared/numberWords.js';
+import { ACTIVITY_NAMES, LEVEL_LINES, countedNumbers, promptLine, retryLine, showLine, winLine } from '../src/game/lines.js';
 import { ACTIVITIES_BY_LEVEL, generateVisit } from '../src/game/problems.js';
-import { mulberry32 } from '../src/game/rng.js';
+import { createMulberry32 as mulberry32 } from '../../shared/testBridge.js';
 import { answer, enterBurrow, freshRound, hopTo, triesOf, wanted } from '../src/game/session.js';
 
 const howMany = { activity: 'howMany', level: 1, answer: 3, n: 3, choices: [2, 3, 4] };
@@ -139,6 +141,35 @@ describe('spoken lines', () => {
       expect(promptLine(hop, index)).toBe('Hop to three, then tap the burrow!');
       expect(promptLine({ activity: 'compare', a: 9, b: 7, answer: 'left' }, index)).toBe('Which has more? Or the same?');
     }
+  });
+
+  it('has a recording for every line and every counted number', () => {
+    const lines = new Set([
+      ...Object.values(ACTIVITY_NAMES), ...Object.values(LEVEL_LINES),
+      'Try again!', 'Now you tap it!', 'Hooray! New stars for you!', 'Hooray! Great counting!',
+    ]);
+    for (const [level, activities] of Object.entries(ACTIVITIES_BY_LEVEL)) {
+      for (const activity of activities) {
+        for (let seed = 1; seed <= 30; seed += 1) {
+          for (const p of generateVisit(activity, Number(level), mulberry32(seed))) {
+            const target = wanted(freshRound(p, 0));
+            for (const line of [promptLine(p), promptLine(p, 3), winLine(p), retryLine(p, 1), retryLine(p, 99), showLine(p, target)]) lines.add(line);
+            for (const n of countedNumbers(p)) lines.add(numberWords(n));
+          }
+        }
+      }
+    }
+    for (const line of lines) {
+      expect(resolveVoiceClips(line), line).not.toBeNull();
+      expect(speakDurationMs(line)).toBeGreaterThan(300);
+    }
+  });
+
+  it('counts each picture to its end', () => {
+    expect(countedNumbers({ activity: 'howMany', answer: 3 })).toEqual([1, 2, 3]);
+    expect(countedNumbers({ activity: 'tenFrames', n: 23, answer: 23 })).toEqual([10, 20, 21, 22, 23]);
+    expect(countedNumbers({ activity: 'compare', a: 4, b: 2 })).toEqual([1, 2, 3, 4]);
+    expect(countedNumbers({ activity: 'compare', a: 30, b: 21 })).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30]);
   });
 
   it('has a sensible line for every problem', () => {

@@ -1,9 +1,10 @@
-import { onActivate } from '../app/input/pointer.js';
-import { h } from './dom.js';
+import { chooserHref } from '../app/gate.js';
+import { guardLink, onActivate } from '../app/input/pointer.js';
+import { h, mark } from './dom.js';
 import { ICONS } from './icons.js';
 
-export function iconButton({ icon, label, className = 'chrome-btn', onTap }) {
-  const btn = h('button', className);
+export function iconButton({ icon, label, id, className = 'chrome-btn', onTap }) {
+  const btn = mark(h('button', className), 'chrome', id);
   btn.type = 'button';
   btn.setAttribute('aria-label', label);
   btn.innerHTML = ICONS[icon];
@@ -17,18 +18,24 @@ export function showMuted(btn, muted) {
 }
 
 export function muteButton(ctx) {
-  const btn = iconButton({ icon: 'sound', label: '', onTap: ctx.toggleMute });
+  const btn = iconButton({ icon: 'sound', label: '', id: 'mute', onTap: ctx.toggleMute });
   btn.dataset.mute = '';
-  showMuted(btn, ctx.save.settings.muted);
+  showMuted(btn, ctx.isMuted());
   return btn;
 }
 
-/** Back to the page with all three games; null when this game runs alone. */
-export function gamesButton(href) {
+/**
+ * Back to the page with all the games; null when this game stands alone.
+ * With `onTap(href)` the screen decides what happens, else it is a plain link.
+ */
+export function gamesButton({ onTap } = {}) {
+  const href = chooserHref();
   if (!href) return null;
-  const link = h('a', 'chrome-btn');
+  if (onTap) return iconButton({ icon: 'games', label: 'All games', id: 'all-games', onTap: () => onTap(href) });
+  const link = mark(h('a', 'chrome-btn'), 'chrome', 'all-games');
   link.href = href;
   link.setAttribute('aria-label', 'All games');
   link.innerHTML = ICONS.games;
+  guardLink(link);
   return link;
 }

@@ -1,5 +1,5 @@
 import { onActivate } from '../app/input/pointer.js';
-import { art, h } from './dom.js';
+import { art, h, mark } from './dom.js';
 import { ICONS } from './icons.js';
 
 /** Dots beside the number, for children who do not know the numerals yet. */
@@ -17,6 +17,7 @@ export function createChoices({ onChoose }) {
       buttons.clear();
       for (const n of choices) {
         const btn = h('button', 'choice', h('span', 'choice-number', String(n)), level === 1 && dots(n));
+        mark(btn, 'answer', `choice-${n}`);
         btn.type = 'button';
         btn.dataset.value = String(n);
         btn.setAttribute('aria-label', String(n));

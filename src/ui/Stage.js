@@ -1,6 +1,7 @@
+import { VALUE } from '../game/placeValue.js';
 import { chooseAxis, layoutScene } from '../game/stageLayout.js';
 import { onActivate } from '../app/input/pointer.js';
-import { art, h, setVars } from './dom.js';
+import { art, h, mark, setVars } from './dom.js';
 
 const CAR_ART = { t: 'coach-ten', h: 'unit-hundred' };
 /** Below this size a seat behind an animal is only clutter. */
@@ -8,6 +9,9 @@ const SMALL_UNIT = 58;
 const LARGEST_UNIT = 170;
 
 const place = (el, r) => setVars(el, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+/** On the page, with a size and with a picture that did not fail to load. */
+const isDrawn = (el) => el.offsetWidth > 4 && el.offsetHeight > 4
+  && [...el.querySelectorAll('img')].every((img) => !img.complete || img.naturalWidth > 0);
 const percent = (n) => `${(n * 100).toFixed(3)}%`;
 
 /** The maths picture. Give it scenes, then show them one after the other. */
@@ -16,7 +20,7 @@ export function createStage({ onTapToken, onTapBoard }) {
   // The running count has its own place beside the picture; the picture moves over for it.
   const bubble = h('div', 'count-bubble');
   bubble.hidden = true;
-  const el = h('div', 'stage', bubble, board);
+  const el = mark(h('div', 'stage', bubble, board), 'math_picture', 'stage');
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', 'Look again');
   const tokens = new Map();
@@ -100,6 +104,7 @@ export function createStage({ onTapToken, onTapBoard }) {
       if (!node) {
         node = makeToken(token);
         node.dataset.token = token.id;
+        node.dataset.countable = String(VALUE[token.kind]);
         tokens.set(token.id, node);
         board.append(node);
       }
@@ -174,6 +179,17 @@ export function createStage({ onTapToken, onTapBoard }) {
       tokens.get(id)?.classList.add('is-pulse');
     },
     stopCount,
+    /**
+     * Read back from the page: how many are there (`here`), and how many places wait
+     * empty (`empty`). Ten that go into a new car count as that car, not twice.
+     */
+    countPictured() {
+      const sum = { here: 0, empty: 0 };
+      for (const node of board.querySelectorAll('[data-countable]:not(.is-going)')) {
+        if (isDrawn(node)) sum[node.classList.contains('is-ghost') ? 'empty' : 'here'] += Number(node.dataset.countable);
+      }
+      return sum;
+    },
     cheer() {
       stopCount();
       board.classList.add('is-cheering');

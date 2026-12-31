@@ -3,7 +3,7 @@ import { questionLine, speakMs } from '../../game/lines.js';
 import { buildScenes, countSteps, hasRegroup } from '../../game/scenes.js';
 import { answer, currentProblem, isFinished, nextProblem, startSession, stopsDone } from '../../game/session.js';
 import { STOPS } from '../../game/visit.js';
-import { iconButton, muteButton } from '../../ui/buttons.js';
+import { gamesButton, iconButton, muteButton } from '../../ui/buttons.js';
 import { celebrate } from '../../ui/Celebrate.js';
 import { createChoices } from '../../ui/Choices.js';
 import { h } from '../../ui/dom.js';
@@ -12,7 +12,7 @@ import { createJourney } from '../../ui/Journey.js';
 import { openLeaveDialog } from '../../ui/leaveDialog.js';
 import { createStage } from '../../ui/Stage.js';
 import { recordFinishedVisit } from '../storage/save.js';
-import { createTimers } from '../timers.js';
+import { createTimers, gameNow } from '../timers.js';
 
 /** A sound first, then the voice, so they do not cover each other. */
 const VOICE_AFTER_MS = 350;
@@ -25,9 +25,10 @@ const REMIND_MS = 14000;
 /** Up to this many cars and animals, the voice says every number while counting. */
 const SPEAK_EVERY = 10;
 
-export function renderTripScreen(screen, ctx, { level, station }) {
+export function renderTripScreen(screen, ctx, { level, station, checkpoint = null }) {
   const { sound } = ctx;
-  const session = startSession({ level, station, seed: Date.now() });
+  const seed = ctx.nextSeed();
+  const session = startSession({ level, station, seed });
   // Three sets, because an answer stops the counting but not the moving train cars.
   const scenesTimers = createTimers();
   const talk = createTimers();
@@ -35,6 +36,8 @@ export function renderTripScreen(screen, ctx, { level, station }) {
   const allTimers = [scenesTimers, talk, flow];
   let scenes = [];
   let lockedUntil = 0;
+  let counting = false;
+  let dialogOpen = false;
 
   const equation = createEquation({ onTap: askAgain });
   const stage = createStage({ onTapToken: countToken, onTapBoard: askAgain });
@@ -46,7 +49,12 @@ export function renderTripScreen(screen, ctx, { level, station }) {
       'trip-top',
       muteButton(ctx),
       equation.el,
-      iconButton({ icon: 'home', label: 'Home', onTap: goHome }),
+      h(
+        'span',
+        'chrome-end',
+        gamesButton({ onTap: (href) => askToLeave('games', 'All games', () => { location.href = href; }) }),
+        iconButton({ icon: 'home', label: 'Home', id: 'home', onTap: () => askToLeave('home', 'Go home', goHome) }),
+      ),
     ),
     h('div', 'trip-main', stage.el, choices.el),
     journey.el,
@@ -77,6 +85,7 @@ export function renderTripScreen(screen, ctx, { level, station }) {
   function stopTalking() {
     talk.clearAll();
     stage.stopCount();
+    counting = false;
   }
 
   function ask() {
@@ -96,10 +105,11 @@ export function renderTripScreen(screen, ctx, { level, station }) {
   function beginRound() {
     const problem = currentProblem(session);
     scenes = buildScenes(problem);
-    lockedUntil = Date.now() + TAP_LOCK_MS;
+    lockedUntil = gameNow() + TAP_LOCK_MS;
     equation.setProblem(problem, { canReplay: problem.kind === 'join' });
     choices.setProblem(problem);
     stage.setProblem(problem, scenes);
+    if (!ctx.isMuted()) sound.preload(questionLine(problem), numberWords(problem.answer), 'Try again!');
     ask();
     if (problem.kind === 'join') showJoining();
   }
@@ -112,7 +122,7 @@ export function renderTripScreen(screen, ctx, { level, station }) {
       return;
     }
     const step = countSteps(scenes[stage.index]).find((s) => s.id === id);
-    talk.clearAll();
+    stopTalking();
     sound.play('tap');
     stage.count(id, step.total);
     talk.later(150, () => sound.sayNumber(step.total));
@@ -128,11 +138,13 @@ export function renderTripScreen(screen, ctx, { level, station }) {
     }
     const steps = countSteps(scenes[stage.index], { ghostsOnly: !isJoin });
     const sayAll = steps.length <= SPEAK_EVERY;
+    counting = true;
+    if (sayAll && !ctx.isMuted()) sound.preload(...steps.map(({ total }) => numberWords(total)));
 
     const next = (i) => {
       if (i === steps.length) {
         sound.say('How many?');
-        talk.later(1100, stage.stopCount);
+        talk.later(1100, stopTalking);
         return;
       }
       const { id, total, last } = steps[i];
@@ -140,7 +152,7 @@ export function renderTripScreen(screen, ctx, { level, station }) {
       const speak = sayAll || last;
       if (speak) sound.sayNumber(total);
       else sound.play('count', { n: i + 1 });
-      talk.later(speak ? Math.max(650, speakMs(numberWords(total)) * 0.9) : 330, () => next(i + 1));
+      talk.later(speak ? Math.max(650, speakMs(numberWords(total))) : 330, () => next(i + 1));
     };
     next(0);
   }
@@ -153,10 +165,10 @@ export function renderTripScreen(screen, ctx, { level, station }) {
   }
 
   function choose(value) {
-    if (Date.now() < lockedUntil) return;
+    if (gameNow() < lockedUntil) return;
     const result = answer(session, value);
     if (result.ignored) return;
-    lockedUntil = Date.now() + TAP_LOCK_MS;
+    lockedUntil = gameNow() + TAP_LOCK_MS;
     stopTalking();
     sound.stopVoice();
     if (result.correct) {
@@ -167,7 +179,10 @@ export function renderTripScreen(screen, ctx, { level, station }) {
     if (result.reopened !== undefined) choices.reopen(result.reopened);
     sound.play('nudge');
     if (result.hint === 'retry') sayLater('Try again!');
-    if (result.hint === 'count') talk.later(700, countOut);
+    if (result.hint === 'count') {
+      counting = true;
+      talk.later(700, countOut);
+    }
     if (result.hint === 'show') talk.later(500, showAnswer);
   }
 
@@ -207,22 +222,90 @@ export function renderTripScreen(screen, ctx, { level, station }) {
     });
   }
 
-  function goHome() {
+  const goHome = () => ctx.show('title');
+
+  /** The dialog holds the game still and remembers where the child wanted to go. */
+  function askToLeave(leaveIcon, leaveLabel, leave) {
+    sound.stopVoice();
+    // The last sum is solved and saved, so there is nothing left to stay for.
     if (isFinished(session)) {
-      ctx.show('title');
+      leave();
       return;
     }
+    sound.play('tap');
     allTimers.forEach((t) => t.pause());
-    sound.stopVoice();
+    dialogOpen = true;
     openLeaveDialog(screen, {
-      onStay: () => allTimers.forEach((t) => t.resume()),
-      onLeave: () => ctx.show('title'),
+      leaveIcon,
+      leaveLabel,
+      onStay() {
+        dialogOpen = false;
+        allTimers.forEach((t) => t.resume());
+      },
+      onLeave: leave,
     });
   }
 
+  function phase() {
+    if (dialogOpen) return 'dialog';
+    if (session.solved) return 'cheer';
+    if (counting) return 'count';
+    if (session.misses >= 3) return 'reveal';
+    return session.misses === 1 ? 'miss1' : 'answering';
+  }
+
+  function lockReason() {
+    if (dialogOpen) return 'dialog';
+    if (session.solved) return 'cheer';
+    return gameNow() < lockedUntil ? 'double-tap' : '';
+  }
+
+  function state() {
+    const { kind, a, b, total, answer: right, choices: offered } = currentProblem(session);
+    const { here, empty } = stage.countPictured();
+    return {
+      level,
+      mode: station,
+      round: session.index + 1,
+      phase: phase(),
+      misses: session.misses,
+      inputLocked: lockReason() !== '',
+      lockReason: lockReason(),
+      visitSeed: seed,
+      problem: { kind, a, b, total, level, station },
+      equationText: equation.text(),
+      picturedCount: here,
+      emptySeats: empty,
+      // A missing part is only empty seats until it is found.
+      logicalCount: kind === 'join' || session.solved ? total : a,
+      answer: right,
+      choices: [...offered],
+    };
+  }
+
+  /** `?state=miss1` and the like: get there by answering, as a child would. */
+  function playUpTo(point) {
+    const { choices: offered, answer: right } = currentProblem(session);
+    const wrong = offered.filter((n) => n !== right);
+    const misses = { miss1: 1, count: 2, reveal: 3 }[point] || 0;
+    for (let i = 0; i < misses; i += 1) {
+      lockedUntil = 0;
+      choose(wrong[i % wrong.length]);
+    }
+    if (point === 'count') {
+      stopTalking();
+      countOut();
+    }
+    if (point === 'dialog') askToLeave('home', 'Go home', goHome);
+  }
+
   beginRound();
-  return () => {
-    allTimers.forEach((t) => t.stop());
-    stage.destroy();
+  playUpTo(checkpoint);
+  return {
+    state,
+    stop() {
+      allTimers.forEach((t) => t.stop());
+      stage.destroy();
+    },
   };
 }

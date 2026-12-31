@@ -28,31 +28,37 @@ export function frameSizes(w, h) {
 
 /** Card pictures are this size, with scenery to spare around the part that matters. */
 export const CARD_ART = Object.freeze({ w: 960, h: 640 });
+export const CARD_BORDER = 5;
+/** Air between the border and the part that matters. */
+const CARD_AIR = 3;
 
 /**
  * Panels that fill the box, in the arrangement that draws the pictures largest.
  * `shows` holds, for each card, the part of its picture that must be seen.
+ * Pictures are placed from inside the border of their card.
  */
 export function cardsLayout(shows, W, H) {
   const count = shows.length;
   const gap = Math.min(W, H) > 480 ? 22 : 12;
+  const rim = 2 * (CARD_BORDER + CARD_AIR);
   let best = null;
   for (let cols = 1; cols <= count; cols += 1) {
     const rows = Math.ceil(count / cols);
     const w = Math.floor((W - gap * (cols - 1)) / cols);
     const h = Math.floor((H - gap * (rows - 1)) / rows);
-    const scales = shows.map((show) => Math.min((w - 10) / show.w, (h - 10) / show.h));
+    const scales = shows.map((show) => Math.min((w - rim) / show.w, (h - rim) / show.h));
     const least = Math.min(...scales);
     if (!best || least > best.least * 1.01) best = { cols, w, h, scales, least };
   }
   const { cols, w, h, scales } = best;
+  const view = { w: w - 2 * CARD_BORDER, h: h - 2 * CARD_BORDER };
   const pictures = shows.map((show, i) => {
-    const cx = show.x + show.w / 2;
-    const cy = show.y + show.h / 2;
-    // Large enough for the scenery to reach every side of the panel.
-    const cover = Math.max(w / 2 / Math.min(cx, CARD_ART.w - cx), h / 2 / Math.min(cy, CARD_ART.h - cy));
-    const scale = Math.max(scales[i], cover);
-    return { x: w / 2 - cx * scale, y: h / 2 - cy * scale, w: CARD_ART.w * scale, h: CARD_ART.h * scale };
+    const scale = Math.max(scales[i], view.w / CARD_ART.w, view.h / CARD_ART.h);
+    const size = { w: CARD_ART.w * scale, h: CARD_ART.h * scale };
+    // The part that matters in the middle, unless the scenery would then end inside the panel.
+    const x = clamp(view.w / 2 - (show.x + show.w / 2) * scale, view.w - size.w, 0);
+    const y = clamp(view.h / 2 - (show.y + show.h / 2) * scale, view.h - size.h, 0);
+    return { x, y, ...size };
   });
   return { cols, gap, w, h, pictures };
 }

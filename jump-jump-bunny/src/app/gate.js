@@ -1,4 +1,2 @@
-/** Link back to the game chooser when this game is served from its /jjb/ folder. */
-export function chooserHref(pathname = '') {
-  return /\/jjb(\/|$)/.test(pathname) ? '../' : null;
-}
+/** The way back to the picture chooser is the same in every game. */
+export { ALL_GAMES_ICON, chooserHref } from '../../../shared/gate.js';

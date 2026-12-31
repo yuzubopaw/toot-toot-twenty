@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClock } from '../src/app/clock.js';
-import { chooserHref } from '../src/app/gate.js';
+import { ALL_GAMES_ICON, chooserHref } from '../src/app/gate.js';
 import {
-  CARD_ART, blanketsLayout, bunniesLayout, cardsLayout, carrotsLayout, frameSizes, hopLayout, layoutMode, stepsLayout, stonesLayout,
+  CARD_ART, CARD_BORDER, blanketsLayout, bunniesLayout, cardsLayout, carrotsLayout, frameSizes, hopLayout, layoutMode, stepsLayout, stonesLayout,
 } from '../src/app/layout.js';
+import { ART } from '../src/app/screens/MapScreen.js';
+import { ACTIVITIES_BY_LEVEL } from '../src/game/problems.js';
 
 // Stage sizes from a small landscape phone to a desktop.
 const STAGES = [[620, 260], [374, 370], [374, 540], [374, 700], [560, 300], [736, 760], [990, 450], [1248, 560], [1800, 800]];
@@ -133,18 +135,36 @@ describe('screen parts', () => {
         expect(shows.length * w * h).toBeGreaterThan(W * H * 0.7);
         pictures.forEach((p, i) => {
           const scale = p.w / CARD_ART.w;
-          inside([{ x: p.x + shows[i].x * scale, y: p.y + shows[i].y * scale, w: shows[i].w * scale, h: shows[i].h * scale }], w, h, 3);
-          inside([{ x: 0, y: 0, w: w - p.x, h: h - p.y }], p.w, p.h);
+          inside([{ x: p.x + shows[i].x * scale, y: p.y + shows[i].y * scale, w: shows[i].w * scale, h: shows[i].h * scale }], w - 2 * CARD_BORDER, h - 2 * CARD_BORDER, 0);
+          inside([{ x: 0, y: 0, w: w - 2 * CARD_BORDER - p.x, h: h - 2 * CARD_BORDER - p.y }], p.w, p.h);
           expect(Math.max(p.x, p.y)).toBeLessThanOrEqual(0.5);
         });
       }
     }
   });
 
-  it('links to the chooser only from the bundled folder', () => {
+  it('never clips the bunny, the stones or the star on the "what next" card', () => {
+    // From the tail to the last stone, from the ear tips to the ripples.
+    const drawn = { x: 256, y: 204, w: 444, h: 278 };
+    const { show } = ART.next;
+    inside([{ ...drawn, x: drawn.x - show.x, y: drawn.y - show.y }], show.w, show.h, 0);
+    // The map's card area at 1280x800, 1024x690, 820x1106, 390x664 and 844x340.
+    for (const [W, H] of [[1252, 698], [996, 588], [792, 906], [362, 484], [816, 238]]) {
+      for (const activities of Object.values(ACTIVITIES_BY_LEVEL)) {
+        const { w, h, pictures } = cardsLayout(activities.map((a) => ART[a].show), W, H);
+        const p = pictures[activities.indexOf('next')];
+        const scale = p.w / CARD_ART.w;
+        inside([{ x: p.x + drawn.x * scale, y: p.y + drawn.y * scale, w: drawn.w * scale, h: drawn.h * scale }], w - 2 * CARD_BORDER, h - 2 * CARD_BORDER, -2);
+      }
+    }
+  });
+
+  it('links to the chooser from the bundled folder, or when the chooser sent the child', () => {
     expect(chooserHref('/yuzubomath/jjb/')).toBe('../');
     expect(chooserHref('/jjb')).toBe('../');
-    expect(chooserHref('/')).toBeNull();
+    expect(chooserHref('/', '')).toBeNull();
+    expect(chooserHref('/', '?from=chooser')).toBe('/');
+    expect(ALL_GAMES_ICON).toMatch(/^<svg/);
   });
 });
 
@@ -165,6 +185,46 @@ describe('clock', () => {
     expect(done).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(done).toHaveBeenCalledOnce();
+  });
+
+  it('skips ahead through a whole sequence at once, in order', () => {
+    const clock = createClock();
+    const seen = [];
+    clock.run((function* count() {
+      for (const n of [1, 2, 3]) {
+        seen.push(n);
+        yield 500;
+      }
+      seen.push('done');
+    })());
+    clock.later(() => seen.push('between'), 750);
+    expect(clock.advance(1499)).toBe(0);
+    expect(seen).toEqual([1, 2, 'between', 3]);
+    clock.advance(1);
+    expect(seen).toEqual([1, 2, 'between', 3, 'done']);
+    // Nothing is left to run a second time.
+    vi.advanceTimersByTime(5000);
+    expect(seen).toHaveLength(5);
+  });
+
+  it('calls off the rest of a sequence, and skips nothing while held', () => {
+    const clock = createClock();
+    const seen = [];
+    const cancel = clock.run((function* count() {
+      seen.push(1);
+      yield 100;
+      seen.push(2);
+      yield 100;
+      seen.push(3);
+    })());
+    clock.pause();
+    expect(clock.advance(1000)).toBe(1000);
+    expect(seen).toEqual([1]);
+    clock.resume();
+    clock.advance(100);
+    cancel();
+    clock.advance(1000);
+    expect(seen).toEqual([1, 2]);
   });
 
   it('never fires again once stopped', () => {

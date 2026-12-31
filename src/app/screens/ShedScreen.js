@@ -1,6 +1,6 @@
 import { COLLECTIBLES } from '../../game/collectibles.js';
-import { iconButton, muteButton } from '../../ui/buttons.js';
-import { h } from '../../ui/dom.js';
+import { gamesButton, iconButton, muteButton } from '../../ui/buttons.js';
+import { h, mark } from '../../ui/dom.js';
 import { renderPrize } from '../../ui/prize.js';
 import { onActivate } from '../input/pointer.js';
 
@@ -13,6 +13,7 @@ export function renderShedScreen(screen, ctx) {
     ...COLLECTIBLES.map((item) => {
       const has = owned.has(item.id);
       const slot = h('button', `slot${has ? '' : ' is-waiting'}`, renderPrize(item));
+      mark(slot, 'chrome', `prize-${item.id}`);
       slot.type = 'button';
       slot.disabled = !has;
       slot.setAttribute('aria-label', has ? item.id.replace('-', ' ') : 'Not yet');
@@ -31,7 +32,8 @@ export function renderShedScreen(screen, ctx) {
       'chrome',
       muteButton(ctx),
       h('span', 'spacer'),
-      iconButton({ icon: 'home', label: 'Home', onTap: () => ctx.show('title') }),
+      gamesButton(),
+      iconButton({ icon: 'home', label: 'Home', id: 'home', onTap: () => ctx.show('title') }),
     ),
     shelf,
   );

@@ -8,6 +8,13 @@ export function h(tag, className = '', ...children) {
   return el;
 }
 
+/** Tells the gates what a thing on the page is: see shared/testBridge.js. */
+export function mark(el, role, id) {
+  el.dataset.hitRole = role;
+  el.dataset.hitId = id;
+  return el;
+}
+
 export function art(file, className = '') {
   const img = h('img', className);
   img.src = artUrl(`${file}.webp`);

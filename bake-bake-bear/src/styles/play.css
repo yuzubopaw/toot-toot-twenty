@@ -1,0 +1,419 @@
+.play > .equation,
+.play > .stage,
+.play > .hero,
+.play > .pips {
+  position: absolute;
+}
+
+/* ---------- progress ---------- */
+
+.pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: var(--line);
+  border-radius: 24px;
+  background: rgba(255, 248, 234, 0.94);
+}
+
+.pip {
+  width: var(--pip);
+  height: var(--pip);
+  opacity: 0.32;
+  filter: grayscale(1);
+}
+
+.pip.is-on,
+.pip.is-now {
+  opacity: 1;
+  filter: none;
+}
+
+.pip.is-now {
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* ---------- the sum ---------- */
+
+.equation {
+  border: 5px solid var(--ink);
+  border-radius: calc(var(--eq) * 0.36);
+  background: linear-gradient(#fff, var(--butter));
+  box-shadow: 0 5px 0 rgba(59, 34, 24, 0.32);
+  font-size: calc(var(--eq) * 0.66);
+  line-height: 1;
+}
+
+.equation .face {
+  gap: 0.24em;
+  white-space: pre;
+}
+
+.equation b {
+  font-weight: 600;
+}
+
+.equation i {
+  font-size: 1.12em;
+  font-style: normal;
+  color: var(--wine);
+}
+
+.ask {
+  display: grid;
+  place-items: center;
+  min-width: 1.02em;
+  height: 1.06em;
+  padding: 0 0.14em;
+  border: 0.07em dashed var(--ink);
+  border-radius: 0.28em;
+  background: #ffe08a;
+}
+
+.ask.is-found {
+  border-style: solid;
+  background: #b8f0cf;
+}
+
+[data-kind="short"] .equation,
+[data-kind="phone"] .equation {
+  border-width: 4px;
+}
+
+/* ---------- the bear ---------- */
+
+.hero {
+  z-index: 3;
+  border-radius: 30%;
+}
+
+.hero .bear {
+  height: 100%;
+}
+
+.hero.is-hopping {
+  pointer-events: none;
+}
+
+/* ---------- the table ---------- */
+
+.stage {
+  padding: calc(var(--rim) - 4px);
+  border: var(--line);
+  border-radius: 32px;
+  background: rgba(255, 246, 227, 0.93);
+  box-shadow: inset 0 0 0 5px rgba(226, 69, 92, 0.16), 0 6px 0 rgba(59, 34, 24, 0.24);
+}
+
+.is-small .stage {
+  padding: calc(var(--rim) - 2px);
+  border-width: 2px;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 rgba(59, 34, 24, 0.24);
+}
+
+.board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.group,
+.group-body > *,
+.tin,
+.tin-bar,
+.mat,
+.step-badge,
+.bubble,
+.order {
+  position: absolute;
+}
+
+.group-body {
+  position: absolute;
+  inset: 0;
+}
+
+.group {
+  cursor: pointer;
+}
+
+.group .plate {
+  filter: drop-shadow(0 4px 2px rgba(59, 34, 24, 0.24));
+}
+
+/* Lit groups have a soft golden light behind them. */
+.group::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 24px;
+  background: #ffdf7e;
+  opacity: 0;
+}
+
+.group.is-counted::before {
+  opacity: 0.5;
+}
+
+.group.is-active::before {
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+.board-boxes .group::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px dashed #c9762b;
+  border-radius: 24px;
+  pointer-events: none;
+}
+
+.board-boxes .group.is-counted::after {
+  border-color: var(--wine);
+  border-style: solid;
+}
+
+.is-tens.board-boxes .group::after,
+.is-tens .group::before {
+  border-radius: 14px;
+}
+
+/* ---------- boxes of ten ---------- */
+
+.group-body > .box {
+  inset: 0;
+}
+
+.board-boxes .group-body > .box {
+  inset: 3px;
+}
+
+.box img {
+  position: absolute;
+  max-width: none;
+}
+
+.box.is-cropped {
+  overflow: hidden;
+  border: 2px solid #7a4a2a;
+  border-radius: 8px;
+  background: #d8a873;
+}
+
+/* ---------- muffin tin ---------- */
+
+.tin {
+  border: 4px solid #8a5a1c;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #ffe2a0, #e9b455 60%, #d79b3c);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.5), 0 6px 0 rgba(59, 34, 24, 0.3);
+}
+
+.tin-bar {
+  border-radius: 6px;
+  background: #8a4f22;
+}
+
+.well {
+  border-radius: 50%;
+  background: #b57a2a;
+  box-shadow: inset 0 3px 0 rgba(90, 50, 10, 0.45);
+}
+
+.board-trays:not(.is-tens) .group::before {
+  inset: 0 4px;
+  border-radius: 14px;
+  background: #fff3b8;
+}
+
+/* ---------- stepping tiles ---------- */
+
+.mat {
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #8fdcc0;
+}
+
+.group-body > .tile {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--ink);
+  border-radius: 26%;
+  background: linear-gradient(#ffe9b8, #f6bf6c);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 5px 0 rgba(59, 34, 24, 0.32);
+  font-size: calc(var(--tile) * 0.46);
+  line-height: 1;
+}
+
+.group-body > .tile.is-ask {
+  border-style: dashed;
+  background: #ffe08a;
+  color: var(--wine);
+}
+
+.board-jumps .group::before {
+  display: none;
+}
+
+.board-jumps .group.is-counted .tile {
+  background: linear-gradient(#ffe27a, #ffc93c);
+}
+
+.board-jumps .group.is-active .tile {
+  box-shadow: 0 0 0 4px var(--gold), 0 5px 0 4px rgba(59, 34, 24, 0.32);
+}
+
+.board-jumps.is-solved .tile.is-ask {
+  border-style: solid;
+  background: #b8f0cf;
+  color: var(--ink);
+}
+
+.step-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--badge);
+  padding: 0 14px 0 10px;
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: #fff;
+  font-size: calc(var(--badge) * 0.66);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.step-badge .icon {
+  width: auto;
+  height: 78%;
+}
+
+/* ---------- counting ---------- */
+
+.bubble {
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--tag) * 1.25);
+  height: var(--tag);
+  padding: 0 calc(var(--tag) * 0.14);
+  border: 3px solid var(--ink);
+  border-radius: 99px;
+  background: var(--berry);
+  color: #fff;
+  font-size: calc(var(--tag) * 0.68);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.bubble b {
+  font-weight: 600;
+}
+
+/* A bubble left behind the dialog would only be in the way. */
+.is-held .bubble {
+  visibility: hidden;
+}
+
+.order {
+  z-index: 3;
+  display: none;
+  place-items: center;
+  width: calc(var(--tag) * 0.64);
+  height: calc(var(--tag) * 0.64);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #8fdcc0;
+  font-size: calc(var(--tag) * 0.44);
+  line-height: 1;
+  transform: translate(-22%, -22%);
+  pointer-events: none;
+}
+
+.order.is-on {
+  display: grid;
+}
+
+/* ---------- answers ---------- */
+
+.choice .face {
+  flex-direction: column;
+  gap: 4%;
+  border: 5px solid var(--ink);
+  border-radius: 28px;
+  background: linear-gradient(#fff, #ffd9a0);
+  box-shadow: var(--raised);
+  font-size: var(--num);
+  line-height: 0.95;
+}
+
+.choice.is-beside .face {
+  flex-direction: row;
+  gap: 6%;
+}
+
+[data-kind="phone"] .choice .face,
+[data-kind="short"] .choice .face {
+  border-width: 4px;
+  border-radius: 22px;
+}
+
+.choice b {
+  font-weight: 600;
+}
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: calc(var(--dot) * var(--across) + 1px);
+}
+
+.dots img {
+  width: var(--dot);
+  height: var(--dot);
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+/* Paler, but never see-through. */
+.choice:disabled .face,
+.choice.is-tried .face,
+.choice.is-quiet .face {
+  border-color: #8d7a69;
+  background: #eadfcd;
+  box-shadow: 0 4px 0 rgba(59, 34, 24, 0.24);
+}
+
+.choice:disabled .face > *,
+.choice.is-tried .face > *,
+.choice.is-quiet .face > * {
+  opacity: 0.45;
+}
+
+.choice.is-hinted .face {
+  background: linear-gradient(#fff6c9, var(--gold));
+  animation: glow 0.9s ease-in-out infinite;
+}
+
+.choice.is-right .face {
+  background: linear-gradient(#d5f7e2, var(--mint));
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: var(--raised), 0 0 0 5px var(--gold); }
+  50% { box-shadow: var(--raised), 0 0 0 13px rgba(255, 201, 60, 0.65); transform: scale(1.05); }
+}
+
+.reduce-motion .choice.is-hinted .face {
+  box-shadow: var(--raised), 0 0 0 9px var(--gold);
+}

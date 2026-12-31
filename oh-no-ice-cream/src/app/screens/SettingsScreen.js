@@ -1,7 +1,7 @@
 import { AGE_BY_LEVEL, chooseLevel } from '../../../../shared/levels.js';
 import { MAX_LEVEL } from '../../game/modes.js';
-import { chromeButton, muteButton } from '../../ui/buttons.js';
-import { el } from '../../ui/dom.js';
+import { chromeButton, gamesButton, muteButton } from '../../ui/buttons.js';
+import { el, mark } from '../../ui/dom.js';
 import { CLOSE, SUN } from '../../ui/icons.js';
 import { onActivate, onHold } from '../input/pointer.js';
 import { resetProgress } from '../storage/save.js';
@@ -11,12 +11,14 @@ const HOLD_MS = 3000;
 /** For grown-ups, behind a three-second hold. */
 export function renderSettingsScreen(root, ctx) {
   const { save } = ctx;
-  const bar = el('settings-bar', { kids: [muteButton(ctx), chromeButton(CLOSE, 'Close', () => ctx.go('title'))] });
+  const bar = el('settings-bar', {
+    kids: [muteButton(ctx), el('settings-corner', { kids: [gamesButton(), chromeButton(CLOSE, 'Close', 'close', () => ctx.go('title'))] })],
+  });
   const body = el('settings-body');
   root.append(el('settings', { kids: [bar, body] }));
 
   function lockedView() {
-    const sun = el('hold-sun', { tag: 'button', label: 'Grown-ups: hold for three seconds' });
+    const sun = mark(el('hold-sun', { tag: 'button', label: 'Grown-ups: hold for three seconds' }), 'chrome', 'hold-sun');
     sun.innerHTML = SUN;
     onHold(sun, HOLD_MS, () => body.replaceChildren(...openView()));
     return [sun, el('settings-note', { tag: 'p', text: 'Grown-ups: press and hold the sun for 3 seconds.' })];

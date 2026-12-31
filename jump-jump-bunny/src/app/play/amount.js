@@ -7,8 +7,9 @@ import { el, image, setRect } from '../../ui/dom.js';
 export function amountPicture(parent, n, { loose = false } = {}) {
   const tens = loose ? 0 : Math.floor(n / 10);
   const ones = loose ? n : n % 10;
-  const thing = (name, className) => {
+  const thing = (name, className, worth) => {
     const node = el('div', className);
+    node.dataset.countable = worth;
     node.appendChild(image(name));
     parent.appendChild(node);
     return node;
@@ -17,8 +18,8 @@ export function amountPicture(parent, n, { loose = false } = {}) {
   if (tray) parent.appendChild(tray);
   const holes = ones || loose ? Array.from({ length: 10 }, () => el('div', loose ? 'hole is-cloth' : 'hole')) : [];
   parent.append(...holes);
-  const baskets = Array.from({ length: tens }, () => thing('basket-ten', 'basket'));
-  const carrots = Array.from({ length: ones }, () => thing('carrot', 'carrot'));
+  const baskets = Array.from({ length: tens }, () => thing('basket-ten', 'basket', 10));
+  const carrots = Array.from({ length: ones }, () => thing('carrot', 'carrot', 1));
 
   return {
     baskets,

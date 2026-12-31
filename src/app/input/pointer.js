@@ -1,18 +1,23 @@
+import { gameNow } from '../timers.js';
+
 const REPEAT_MS = 400;
 /** A finger may slide this far off a button and still count as a tap on it. */
 const SLIP = 16;
 let swallowClicksUntil = 0;
 let ignoreUntil = 0;
+let heldAt = -Infinity;
 
 /** Ignore taps for a moment, so a double tap cannot press the next screen by accident. */
 export function holdTaps(ms) {
-  ignoreUntil = Date.now() + ms;
+  heldAt = gameNow();
+  ignoreUntil = heldAt + ms;
 }
 
 /** Test helper: forget earlier taps. */
 export function resetActivateGate() {
   swallowClicksUntil = 0;
   ignoreUntil = 0;
+  heldAt = -Infinity;
 }
 
 function endedOn(el, event) {
@@ -37,7 +42,7 @@ export function onActivate(el, handler) {
     if (event.button) return;
     if (event.type === 'pointerup' && !down) return;
     down = false;
-    const now = Date.now();
+    const now = gameNow();
     if (event.type === 'click' && now < swallowClicksUntil) return;
     if (now < ignoreUntil || now - last < REPEAT_MS || !endedOn(el, event)) return;
     last = now;
@@ -46,4 +51,20 @@ export function onActivate(el, handler) {
   };
   el.addEventListener('pointerup', go);
   el.addEventListener('click', go);
+}
+
+/**
+ * For a link that leaves the game: a double tap on the screen before, or the click
+ * left over from another button, must not follow it.
+ */
+export function guardLink(link) {
+  let down = false;
+  link.addEventListener('pointerdown', () => {
+    down = true;
+  });
+  link.addEventListener('click', (event) => {
+    const now = gameNow();
+    if (now - heldAt < REPEAT_MS || (!down && now < swallowClicksUntil)) event.preventDefault();
+    down = false;
+  });
 }

@@ -1,4 +1,2 @@
-/** Parent chooser when this game is served from /ttt/, /jjb/, or /oic/. */
-export function bundleParentHref(pathname = '') {
-  return /\/(ttt|jjb|oic)(\/|$)/.test(pathname) ? '../' : null;
-}
+/** The way back to the picture chooser, or null when this game stands alone. */
+export { chooserHref } from '../../../shared/gate.js';

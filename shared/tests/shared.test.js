@@ -28,6 +28,19 @@ describe('pickVoice', () => {
     expect(pickVoice(list).name).toBe('Samantha');
     expect(pickVoice([v('Zarvox')])).toBe(null);
   });
+  it('needs localService to be exactly true, however good the voice is', () => {
+    const network = [v('Ava (Premium)', 'en-US', false, true), v('Microsoft Aria Online (Natural)', 'en-US', false), v('Samantha', 'en-US', undefined)];
+    expect(pickVoice(network.map((x) => ({ ...x, localService: x.name === 'Samantha' ? undefined : false })))).toBe(null);
+    expect(pickVoice([...network.slice(0, 2), v('Karen', 'en-AU')]).name).toBe('Karen');
+  });
+  it('ranks premium, enhanced, natural and Siri voices above compact ones', () => {
+    const ranked = ['Zoe (Premium)', 'Samantha (Enhanced)', 'Aria (Natural)', 'Siri Voice 2', 'Samantha'];
+    for (let i = 0; i < ranked.length; i += 1) {
+      expect(pickVoice(ranked.slice(i).reverse().map((name) => v(name))).name).toBe(ranked[i]);
+    }
+    const ipad = { ...v('Ava'), voiceURI: 'com.apple.voice.premium.en-US.Ava' };
+    expect(pickVoice([v('Samantha (Enhanced)'), ipad])).toBe(ipad);
+  });
 });
 
 function fakeSpeech(voices) {
@@ -48,6 +61,7 @@ describe('voice and sound', () => {
     const voice = createVoice({ isOn: () => on, win });
     expect(voice.sayNumber(120)).toBe(true);
     expect(win.spoken[0].text).toBe('one hundred and twenty');
+    expect(win.spoken[0]).toMatchObject({ pitch: 1, rate: 0.95 });
     on = false;
     expect(voice.say('hello')).toBe(false);
     expect(win.spoken).toHaveLength(1);
@@ -62,6 +76,14 @@ describe('voice and sound', () => {
     vi.runAllTimers();
     expect(win.spoken.map((u) => u.text)).toEqual(['two']);
     vi.useRealTimers();
+  });
+  it('never lets the browser choose a network voice while unlocking', () => {
+    const win = fakeSpeech([v('Google US English', 'en-US', false, true)]);
+    createVoice({ win }).unlock();
+    expect(win.spoken).toHaveLength(0);
+    const local = fakeSpeech([v('Samantha')]);
+    createVoice({ win: local }).unlock();
+    expect(local.spoken[0]).toMatchObject({ volume: 0, voice: { name: 'Samantha' } });
   });
   it('does not throw where there is no audio at all', () => {
     const sound = createSound({ getSettings: () => ({ muted: false }), win: {} });

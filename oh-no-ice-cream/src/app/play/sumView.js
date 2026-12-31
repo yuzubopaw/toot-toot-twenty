@@ -27,6 +27,11 @@ export function createSumView(problem) {
       chips[missing].textContent = solved ? String(problem[missing]) : '?';
       chips[missing].classList.toggle('is-solved', solved);
     },
+    /** The sum as it stands on the page. */
+    text() {
+      const { start, take: minus, left } = chips;
+      return node.dataset.state === 'start' ? start.textContent : `${start.textContent} − ${minus.textContent} = ${left.textContent}`;
+    },
     checkSplit(count) {
       splits.forEach((split, i) => {
         const done = i < count;

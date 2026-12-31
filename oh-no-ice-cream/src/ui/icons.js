@@ -1,3 +1,5 @@
+import { ALL_GAMES_ICON } from '../../../shared/gate.js';
+
 const INK = '#3B2418';
 const icon = (body) => `<svg class="icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${body}</svg>`;
 const line = `fill="none" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -14,7 +16,7 @@ export const CLOSE = icon(`<path d="M18 18 L46 46 M46 18 L18 46" ${line} stroke-
 
 export const PLAY = icon(`<path d="M20 12 L52 32 L20 52 Z" fill="#FFF8EA" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`);
 
-export const GAMES = icon(`<rect x="8" y="8" width="21" height="21" rx="6" fill="#F7A1C4" stroke="${INK}" stroke-width="4"/><rect x="35" y="8" width="21" height="21" rx="6" fill="#8EDDC4" stroke="${INK}" stroke-width="4"/><rect x="8" y="35" width="21" height="21" rx="6" fill="#FFD978" stroke="${INK}" stroke-width="4"/><rect x="35" y="35" width="21" height="21" rx="6" fill="#9DB4F2" stroke="${INK}" stroke-width="4"/>`);
+export const GAMES = ALL_GAMES_ICON;
 
 export const CHECK = icon(`<path d="M12 34 L26 48 L52 17" ${line} stroke-width="15"/><path d="M12 34 L26 48 L52 17" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`);
 

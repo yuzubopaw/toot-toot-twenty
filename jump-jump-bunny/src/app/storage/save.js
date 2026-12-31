@@ -1,4 +1,5 @@
 import { defaultLevels, normalizeLevels } from '../../../../shared/levels.js';
+import { createEphemeralStorage } from '../../../../shared/testBridge.js';
 import { MAX_LEVEL } from '../../game/problems.js';
 
 export const SAVE_KEY = 'jumpJumpBunny.v1';
@@ -15,16 +16,9 @@ export function defaultState() {
   };
 }
 
-function memoryStorage() {
-  const mem = new Map();
-  return {
-    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-    setItem: (k, v) => mem.set(k, String(v)),
-    removeItem: (k) => mem.delete(k),
-  };
-}
-
-export function defaultStorage() {
+/** `fresh` never even looks at the child's own save. */
+export function openStorage(kind) {
+  if (kind === 'fresh') return createEphemeralStorage();
   try {
     const ls = globalThis.localStorage;
     const probe = '__jjb_probe';
@@ -32,7 +26,7 @@ export function defaultStorage() {
     ls.removeItem(probe);
     return ls;
   } catch {
-    return memoryStorage();
+    return createEphemeralStorage();
   }
 }
 
@@ -60,7 +54,7 @@ function cleanFacts(raw) {
   return Object.fromEntries(Object.entries(isObject(raw) ? raw : {}).filter(([, fact]) => ok(fact)));
 }
 
-export function load(storage = defaultStorage()) {
+export function load(storage) {
   const base = defaultState();
   try {
     const saved = JSON.parse(storage.getItem(SAVE_KEY));
@@ -82,7 +76,7 @@ export function load(storage = defaultStorage()) {
   }
 }
 
-export function persist(state, storage = defaultStorage()) {
+export function persist(state, storage) {
   try {
     state.meta.updatedAt = Date.now();
     storage.setItem(SAVE_KEY, JSON.stringify(state));

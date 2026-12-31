@@ -511,6 +511,11 @@
   height: 92px;
 }
 
+/* Three beside each other fit even on a narrow phone. */
+[data-layout='stacked'] .big-btn {
+  width: min(clamp(104px, calc(var(--app-height) * 0.2), 160px), calc((var(--app-width) - var(--edge) * 2 - 40px) / 3));
+}
+
 [data-layout='stacked'] .end-win {
   flex-direction: column;
 }
@@ -580,6 +585,10 @@
 }
 
 /* ---------- Settings (grown-ups) ---------- */
+.settings-screen .chrome {
+  order: -1;
+}
+
 .settings-panel {
   flex: 1;
   min-height: 0;
@@ -654,7 +663,8 @@
   align-content: center;
   width: 100%;
   margin-top: -34px;
-  padding-right: 80px;
+  /* Clear of the two round buttons in the corner. */
+  padding-right: calc(var(--chrome) * 2 + var(--gap) * 2);
 }
 
 [data-layout='compact'] .setting,

@@ -3,9 +3,8 @@ import { starLine } from '../../game/lines.js';
 import { MAX_LEVEL, stationsFor } from '../../game/stations.js';
 import { STOPS } from '../../game/visit.js';
 import { gamesButton, iconButton, muteButton } from '../../ui/buttons.js';
-import { art, h } from '../../ui/dom.js';
+import { art, h, mark } from '../../ui/dom.js';
 import { createJourney } from '../../ui/Journey.js';
-import { bundleParentHref } from '../gate.js';
 import { onActivate } from '../input/pointer.js';
 import { createTimers } from '../timers.js';
 
@@ -27,6 +26,7 @@ export function renderMapScreen(screen, ctx) {
       ...Array.from({ length: MAX_LEVEL }, (_, i) => {
         const level = i + 1;
         const btn = h('button', 'badge', art(`badge-stars-${level}`), level === invited && art('fx-sparkle', 'badge-sparkle'));
+        mark(btn, 'chrome', `stars-${level}`);
         btn.type = 'button';
         btn.dataset.level = String(level);
         btn.classList.toggle('is-chosen', level === current);
@@ -53,6 +53,7 @@ export function renderMapScreen(screen, ctx) {
     cards.replaceChildren(
       ...stations.map((station) => {
         const btn = h('button', 'card', art(station.art.replace('.webp', ''), 'card-art'), h('span', 'card-sums', ...station.examples.map((sum) => h('span', 'card-sum', sum))));
+        mark(btn, 'card', `card-${station.id}`);
         btn.type = 'button';
         btn.dataset.station = station.id;
         btn.setAttribute('aria-label', station.say);
@@ -70,14 +71,14 @@ export function renderMapScreen(screen, ctx) {
     'chrome',
     muteButton(ctx),
     h('span', 'spacer'),
-    gamesButton(bundleParentHref(location.pathname)),
-    iconButton({ icon: 'home', label: 'Home', onTap: () => ctx.show('title') }),
-    iconButton({ icon: 'gear', label: 'Settings', onTap: () => ctx.show('settings', { back: 'map' }) }),
+    gamesButton(),
+    iconButton({ icon: 'home', label: 'Home', id: 'home', onTap: () => ctx.show('title') }),
+    iconButton({ icon: 'gear', label: 'Settings', id: 'settings', onTap: () => ctx.show('settings', { back: 'map' }) }),
   );
 
   drawBadges();
   drawCards();
   screen.append(chrome, badges, cards, createJourney({ stops: STOPS }).el);
   sayLater(invitedLevel(ctx.save.levels, MAX_LEVEL) ? 'New stars! All aboard!' : 'All aboard!');
-  return () => timers.stop();
+  return { stop: timers.stop };
 }

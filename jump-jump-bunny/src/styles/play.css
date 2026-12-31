@@ -27,7 +27,7 @@
   position: relative;
   z-index: 6;
   display: grid;
-  grid-template-columns: var(--chrome) minmax(0, 1fr) var(--chrome);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
 }
@@ -74,15 +74,15 @@
 }
 
 .ticket {
-  width: 34px;
-  height: 34px;
+  flex: 0 1 34px;
+  min-width: 0;
+  aspect-ratio: 1;
   color: #fff;
   opacity: 0.75;
 }
 
 .play[data-mode="compact"] .ticket {
-  width: 27px;
-  height: 27px;
+  flex-basis: 27px;
 }
 
 .ticket.is-now {
@@ -379,7 +379,8 @@
   opacity: 1;
 }
 
-.burrow.is-calling {
+/* The burrow swells, but the place to tap stays where it is. */
+.burrow.is-calling > * {
   animation: beckon 0.9s ease-in-out infinite;
 }
 

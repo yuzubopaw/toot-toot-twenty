@@ -23,6 +23,7 @@ const MIME = {
   '.webp': 'image/webp',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -112,6 +113,10 @@ async function verifyLiveDeployment() {
     {
       url: `${LIVE_BASE_URL}/oic/`,
       needle: await extractEntryScript(path.join(distDir, 'oic/index.html')),
+    },
+    {
+      url: `${LIVE_BASE_URL}/bbb/`,
+      needle: await extractEntryScript(path.join(distDir, 'bbb/index.html')),
     },
   ];
 

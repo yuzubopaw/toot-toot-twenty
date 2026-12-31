@@ -18,18 +18,20 @@ export function onActivate(el, handler) {
   el.addEventListener('click', go);
 }
 
-export function onHold(el, ms, onFire) {
-  let timer = 0;
+/** Fires once `el` has been held for `ms` of the screen's clock. */
+export function onHold(el, clock, ms, onFire) {
+  let cancel = () => {};
   const down = (event) => {
     if (event.button != null && event.button !== 0) return;
     el.classList.add('is-holding');
-    timer = setTimeout(() => {
+    cancel();
+    cancel = clock.later(() => {
       el.classList.remove('is-holding');
       onFire();
     }, ms);
   };
   const up = () => {
-    clearTimeout(timer);
+    cancel();
     el.classList.remove('is-holding');
   };
   el.addEventListener('pointerdown', down);

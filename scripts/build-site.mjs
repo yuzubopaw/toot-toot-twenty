@@ -37,7 +37,19 @@ await run([
   path.join(dist, 'oic'),
   '--emptyOutDir',
 ]);
+await run([
+  'vite',
+  'build',
+  '--config',
+  'bake-bake-bear/vite.config.js',
+  '--outDir',
+  'dist/bbb',
+  '--emptyOutDir',
+]);
 await cp(path.join(root, 'site/index.html'), path.join(dist, 'index.html'));
 await cp(path.join(root, 'site/gate.css'), path.join(dist, 'gate.css'));
+await cp(path.join(root, 'site/gate.js'), path.join(dist, 'gate.js'));
 await cp(path.join(root, 'site/favicon.svg'), path.join(dist, 'favicon.svg'));
 await cp(path.join(root, 'site/bunny-hop.webp'), path.join(dist, 'bunny-hop.webp'));
+// One copy of the recorded voice for all four games, fetched as `../voice/<id>.mp3`.
+await cp(path.join(root, 'shared/voice-bank'), path.join(dist, 'voice'), { recursive: true });

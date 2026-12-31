@@ -47,6 +47,27 @@ export function winLine(problem) {
   }
 }
 
+/** Every number the game says while it counts a problem out. */
+export function countedNumbers(problem) {
+  const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  switch (problem.activity) {
+    case 'next':
+      return problem.stones;
+    case 'order':
+      return problem.sequence;
+    case 'compare': {
+      const most = Math.max(problem.a, problem.b);
+      return most <= 10 ? upTo(most) : [...upTo(9), ...upTo(Math.floor(most / 10)).map((n) => n * 10)];
+    }
+    case 'tenFrames': {
+      const tens = Math.floor(problem.n / 10);
+      return [...upTo(tens).map((n) => n * 10), ...upTo(problem.n % 10).map((n) => tens * 10 + n)];
+    }
+    default:
+      return upTo(problem.answer);
+  }
+}
+
 /** Said after a first miss. `value` is what the child gave. */
 export function retryLine(problem, value) {
   if (problem.activity !== 'countOut') return 'Try again!';

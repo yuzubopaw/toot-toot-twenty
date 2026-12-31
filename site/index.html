@@ -8,15 +8,17 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F7A8C9" />
-    <title>Toot-Toot, Jump-Jump &amp; Oh-No!</title>
+    <title>Sunny Maths! Toot-Toot, Jump-Jump, Oh-No &amp; Bake-Bake</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./gate.css" />
+    <script type="module" src="./gate.js"></script>
   </head>
   <body>
-    <h1 class="gate-title">Toot-Toot, Jump-Jump &amp; Oh-No!</h1>
+    <h1 class="gate-title" data-hit-role="prompt" data-hit-id="suite-title">Sunny Maths!</h1>
     <main class="gate">
-      <a class="gate-card gate-ttt" href="./ttt/" aria-label="Toot-Toot Express, adding">
+      <a class="gate-card gate-ttt" data-hit-role="card" data-hit-id="card-ttt" href="./ttt/" aria-label="Toot-Toot Express, adding">
         <span class="gate-art" aria-hidden="true">
+          <span class="sign">+</span>
           <img class="layer hills" src="./ttt/images/v2/bg-hills-near.webp" alt="" />
           <span class="rail"></span>
           <span class="train">
@@ -24,25 +26,40 @@
             <img class="engine" src="./ttt/images/v2/engine-right.webp" alt="" />
           </span>
         </span>
-        <span class="gate-name"><span class="sign" aria-hidden="true">+</span>Toot-Toot</span>
+        <span class="gate-name">Toot-Toot</span>
       </a>
-      <a class="gate-card gate-jjb" href="./jjb/" aria-label="Jump-Jump Bunny, counting">
+      <a class="gate-card gate-jjb" data-hit-role="card" data-hit-id="card-jjb" href="./jjb/" aria-label="Jump-Jump Bunny, counting">
         <span class="gate-art" aria-hidden="true">
+          <span class="sign sign-wide">123</span>
           <img class="layer hills" src="./jjb/images/bg-hills-far.webp" alt="" />
           <img class="tree" src="./jjb/images/blossom-tree.webp" alt="" />
           <span class="lawn"></span>
           <span class="bunny"><span class="bunny-hop"></span></span>
         </span>
-        <span class="gate-name"><span class="sign sign-wide" aria-hidden="true">123</span>Jump-Jump</span>
+        <span class="gate-name">Jump-Jump</span>
       </a>
-      <a class="gate-card gate-oic" href="./oic/" aria-label="Oh-No Ice Cream, taking away">
+      <a class="gate-card gate-oic" data-hit-role="card" data-hit-id="card-oic" href="./oic/" aria-label="Oh-No Ice Cream, taking away">
         <span class="gate-art" aria-hidden="true">
+          <span class="sign">&minus;</span>
           <img class="layer sea" src="./oic/images/v2/bg-sea.webp" alt="" />
           <img class="layer near" src="./oic/images/v2/bg-planks.webp" alt="" />
           <img class="cart" src="./oic/images/v2/cart.webp" alt="" />
           <img class="gull" src="./oic/images/v2/seagull-catch.webp" alt="" />
         </span>
-        <span class="gate-name"><span class="sign" aria-hidden="true">&minus;</span>Oh-No!</span>
+        <span class="gate-name">Oh-No!</span>
+      </a>
+      <a class="gate-card gate-bbb" data-hit-role="card" data-hit-id="card-bbb" href="./bbb/" aria-label="Bake-Bake Bear, multiplying">
+        <span class="gate-art" aria-hidden="true">
+          <span class="sign">&times;</span>
+          <img class="bakery" src="./bbb/images/bg-bakery.webp" alt="" />
+          <img class="bear" src="./bbb/images/bear-idle.webp" alt="" />
+          <span class="treats">
+            <img class="plate" src="./bbb/images/plate.webp" alt="" />
+            <img class="cupcake cupcake-left" src="./bbb/images/cupcake-berry.webp" alt="" />
+            <img class="cupcake cupcake-right" src="./bbb/images/cupcake-berry.webp" alt="" />
+          </span>
+        </span>
+        <span class="gate-name">Bake-Bake</span>
       </a>
     </main>
   </body>

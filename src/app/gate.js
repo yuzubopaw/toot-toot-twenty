@@ -1,4 +1,2 @@
-/** The chooser page when this game is served from its /ttt/ folder, else null. */
-export function bundleParentHref(pathname = '') {
-  return /\/ttt(\/|$)/.test(pathname) ? '../' : null;
-}
+/** The way back to the picture chooser, or null when this game stands alone. */
+export { chooserHref } from '../../shared/gate.js';

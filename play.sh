@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build all three games and serve them, so an iPad on the same Wi-Fi can play.
+# Build all four games and serve them, so an iPad on the same Wi-Fi can play.
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 if command -v npm >/dev/null 2>&1; then
   PATH_OK=1

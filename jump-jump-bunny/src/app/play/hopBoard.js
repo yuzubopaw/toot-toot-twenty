@@ -1,20 +1,20 @@
 import { hopLayout } from '../layout.js';
 import { enterBurrow, hopTo } from '../../game/session.js';
-import { button, el, image, imageUrl, setRect } from '../../ui/dom.js';
-import { animate, wiggle } from '../../ui/motion.js';
-import { badge, clearBadges, countGap } from './counting.js';
+import { button, el, image, imageUrl, mark, setRect } from '../../ui/dom.js';
+import { animate, bounce, wiggle } from '../../ui/motion.js';
+import { badge, clearBadges } from './counting.js';
 import { createBurrowCue, showsArc } from './hopCues.js';
 
 const HOP_MS = 520;
 
 /** Hop to the number, then tap the burrow. */
 export function hopBoard(problem, env) {
-  const { hero, sound, clock } = env;
+  const { hero, sound, clock, gap } = env;
   const board = el('div', 'board board-hop');
   const pond = el('div', 'pond');
   const mound = el('div', 'mound');
   const pads = Array.from({ length: problem.pads }, (_, i) => {
-    const pad = button('hop-pad', `Pad ${i + 1}`, '', () => tapPad(i + 1));
+    const pad = mark(button('hop-pad', `Pad ${i + 1}`, '', () => tapPad(i + 1)), 'pad', `pad-${i + 1}`);
     pad.append(image('pad-lily', 'pad-art pad-closed'), image('pad-flower', 'pad-art pad-open'));
     pad.style.setProperty('--i', i);
     return pad;
@@ -22,8 +22,12 @@ export function hopBoard(problem, env) {
   const pips = problem.level === 1
     ? `<span class="pips">${`<img src="${imageUrl('carrot')}" alt="">`.repeat(problem.answer)}</span>`
     : '';
-  const sign = button('hop-sign', `Hop to ${problem.answer}`, `<b>${problem.answer}</b>${pips}`, env.repeatPrompt);
-  const burrow = button('burrow', 'Hop into the burrow', '', tapBurrow);
+  const sign = mark(button('hop-sign', `Hop to ${problem.answer}`, `<b>${problem.answer}</b>${pips}`, () => {
+    if (env.isLocked()) return;
+    bounce(sign.firstElementChild);
+    env.repeatPrompt();
+  }), 'prompt', 'sign');
+  const burrow = mark(button('burrow', 'Hop into the burrow', '', tapBurrow), 'answer', 'burrow');
   burrow.dataset.answer = 'burrow';
   burrow.append(el('span', 'burrow-glow'), image('burrow'));
   const arc = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -81,20 +85,20 @@ export function hopBoard(problem, env) {
   }
 
   /** Hop along `path`, saying each number. A newer run takes over. */
-  async function follow(path) {
+  function* follow(path) {
     const mine = ++run;
     running = true;
     for (const n of path) {
       hopOnce(n);
       sound.sayNumber(n);
-      await clock.wait(countGap(n));
+      yield gap(n);
       if (mine !== run) return false;
     }
     running = false;
     return true;
   }
 
-  async function tapPad(n) {
+  function tapPad(n) {
     if (env.isLocked()) return;
     if (running) env.round = { ...env.round, hopped: landed };
     goHomeAfter = false;
@@ -102,7 +106,9 @@ export function hopBoard(problem, env) {
     if (!path.length) return;
     env.round = round;
     show();
-    if ((await follow(path)) && goHomeAfter) tapBurrow();
+    clock.run((function* hops() {
+      if ((yield* follow(path)) && goHomeAfter) tapBurrow();
+    })());
   }
 
   function tapBurrow() {
@@ -141,14 +147,22 @@ export function hopBoard(problem, env) {
       hero.setup(spot(landed), layout.hero);
     },
     targets: () => ({ burrow }),
+    /** Put the bunny on a pad at once, to start a test from there. */
+    standAt(n) {
+      landed = n;
+      show();
+      hero.setup(spot(n), layout.hero);
+      if (env.round.revealed) cue.call();
+      else cue.lit();
+    },
     /** The bunny starts again and the game counts each hop. */
-    async demo() {
+    *demo() {
       hero.hop(spot(0), { duration: HOP_MS });
       landed = 0;
       cue.dark();
       show();
-      await clock.wait(700);
-      await follow(Array.from({ length: problem.answer }, (_, i) => i + 1));
+      yield 700;
+      yield* follow(Array.from({ length: problem.answer }, (_, i) => i + 1));
       hero.face(false);
       cue.call();
     },

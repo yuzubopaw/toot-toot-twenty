@@ -1,19 +1,14 @@
 import { bunnyFigure, leapFigure } from '../../ui/Bunny.js';
-import { gamesLink, gearButton, muteButton, scenery } from '../../ui/chrome.js';
-import { button, el, image } from '../../ui/dom.js';
+import { chromeEnd, gamesLink, gearButton, muteButton, scenery } from '../../ui/chrome.js';
+import { button, el, image, mark } from '../../ui/dom.js';
 import { ICONS } from '../../ui/icons.js';
-import { createClock } from '../clock.js';
 import { layoutMode } from '../layout.js';
 
 export function renderTitleScreen(root, ctx) {
-  const clock = createClock();
+  const { clock } = ctx;
   const screen = el('div', 'screen title');
   const chrome = el('div', 'chrome');
-  const end = el('div', 'chrome-end');
-  const games = gamesLink();
-  if (games) end.appendChild(games);
-  end.appendChild(gearButton(ctx));
-  chrome.append(muteButton(ctx), end);
+  chrome.append(muteButton(ctx), chromeEnd(gamesLink(), gearButton(ctx)));
 
   const start = () => {
     ctx.sound.unlock();
@@ -23,7 +18,7 @@ export function renderTitleScreen(root, ctx) {
   const wordmark = el('h1', 'wordmark', '<span>Jump-Jump</span> <span>Bunny</span>');
   // The whole picture starts the game.
   const scene = el('div', 'title-scene');
-  const go = button('title-start', 'Play', '', start);
+  const go = mark(button('title-start', 'Play', '', start), 'chrome', 'start');
   const bunny = bunnyFigure('hero');
   const hopper = el('span', 'title-bunny');
   hopper.append(el('span', 'hero-shadow'), bunny);
@@ -39,5 +34,5 @@ export function renderTitleScreen(root, ctx) {
     leapFigure(bunny, { height: bunny.offsetHeight * 0.4, duration: 760 });
     clock.later(hop, 1900);
   })();
-  return { resize: layout, destroy: clock.stop };
+  return { resize: layout };
 }

@@ -18,6 +18,13 @@
       "runOnWorktreeCreate": false
     },
     {
+      "id": "mathgames-publish",
+      "name": "Publish Live (yuzubomath)",
+      "icon": "build",
+      "command": "sh ./publish.sh",
+      "runOnWorktreeCreate": false
+    },
+    {
       "id": "mathgames-sync",
       "name": "Settle Sync & Bundle Backup",
       "icon": "build",

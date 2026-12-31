@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordFact } from '../src/game/facts.js';
 import { ACTIVITIES_BY_LEVEL, MAX_NUMBER, VISIT_LENGTH, generateVisit, makeChoices } from '../src/game/problems.js';
-import { mulberry32 } from '../src/game/rng.js';
+import { createMulberry32 as mulberry32 } from '../../shared/testBridge.js';
 
 const SEEDS = 400;
 const between = (n, lo, hi) => n >= lo && n <= hi;

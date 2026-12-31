@@ -1,6 +1,6 @@
 import { AGE_BY_LEVEL, chooseLevel } from '../../../shared/levels.js';
 import { MAX_LEVEL } from '../../game/stations.js';
-import { iconButton, showMuted } from '../../ui/buttons.js';
+import { gamesButton, iconButton, showMuted } from '../../ui/buttons.js';
 import { art, h } from '../../ui/dom.js';
 import { onActivate } from '../input/pointer.js';
 import { resetAll } from '../storage/save.js';
@@ -29,13 +29,13 @@ export function renderSettingsScreen(screen, ctx, { back = 'title' }) {
 
   function drawBasics() {
     const speaker = h('span', 'setting-icon');
-    showMuted(speaker, settings.muted);
+    showMuted(speaker, ctx.isMuted());
     speaker.removeAttribute('aria-label');
     panel.replaceChildren(
       row('', () => {
         ctx.toggleMute();
         drawBasics();
-      }, speaker, h('span', '', settings.muted ? 'Sound: off' : 'Sound: on')),
+      }, speaker, h('span', '', ctx.isMuted() ? 'Sound: off' : 'Sound: on')),
       row('', () => {
         settings.voice = !settings.voice;
         ctx.persist();
@@ -101,9 +101,16 @@ export function renderSettingsScreen(screen, ctx, { back = 'title' }) {
   }
 
   drawBasics();
+  // The panel comes first for keyboards; the round buttons are drawn above it.
   screen.append(
-    h('div', 'chrome', h('span', 'spacer'), iconButton({ icon: 'done', label: 'Done', onTap: () => ctx.show(back) })),
     panel,
+    h(
+      'div',
+      'chrome',
+      h('span', 'spacer'),
+      gamesButton(),
+      iconButton({ icon: 'done', label: 'Done', id: 'done', onTap: () => ctx.show(back) }),
+    ),
   );
-  return () => timers.stop();
+  return { stop: timers.stop };
 }

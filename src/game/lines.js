@@ -1,4 +1,5 @@
 import { numberWords } from '../../shared/numberWords.js';
+import { speakDurationMs } from '../../shared/voiceManifest.js';
 
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
@@ -8,7 +9,10 @@ export function questionLine({ kind, a, b, total }) {
   return `${capital(numberWords(a))}, and how many make ${numberWords(total)}?`;
 }
 
-/** About how long the voice needs, so sounds and rounds wait for it. */
-export const speakMs = (text) => 450 + text.length * 62;
+/** A clip may start a little late and needs a breath after it. */
+const BREATH_MS = 150;
+
+/** How long the voice needs, so sounds and rounds wait for it. */
+export const speakMs = (text) => speakDurationMs(text) + BREATH_MS;
 
 export const starLine = (level) => `${capital(numberWords(level))} star${level === 1 ? '' : 's'}!`;

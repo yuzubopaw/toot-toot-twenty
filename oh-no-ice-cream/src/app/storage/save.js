@@ -1,4 +1,5 @@
 import { normalizeLevels } from '../../../../shared/levels.js';
+import { createEphemeralStorage } from '../../../../shared/testBridge.js';
 import { MAX_LEVEL } from '../../game/modes.js';
 import { normalizeProgress, startFromOldSave } from '../../game/progress.js';
 
@@ -25,7 +26,9 @@ export function defaultState() {
   return readState({});
 }
 
-function browserStorage() {
+/** `fresh` never even looks at the child's own save. */
+export function openStorage(kind) {
+  if (kind === 'fresh') return createEphemeralStorage();
   // Safari can throw on the bare read when storage is blocked.
   try {
     return globalThis.localStorage;
@@ -34,7 +37,7 @@ function browserStorage() {
   }
 }
 
-export function load(storage = browserStorage()) {
+export function load(storage) {
   try {
     const raw = JSON.parse(storage.getItem(SAVE_KEY));
     return raw?.v === 1 ? readState(raw) : defaultState();
@@ -44,7 +47,7 @@ export function load(storage = browserStorage()) {
 }
 
 /** Without storage the game still plays; it just forgets on reload. */
-export function persist(state, storage = browserStorage()) {
+export function persist(state, storage) {
   try {
     state.meta.updatedAt = Date.now();
     storage.setItem(SAVE_KEY, JSON.stringify(state));

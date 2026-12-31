@@ -2,7 +2,7 @@ import { bounce } from '../../ui/motion.js';
 import { el } from '../../ui/dom.js';
 import { onActivate } from '../input/pointer.js';
 
-/** Time to say a number before the next one. */
+/** The shortest time a number stays before the next one. */
 export function countGap(n) {
   if (n <= 12) return 620;
   return n <= 20 || n % 10 === 0 ? 860 : 1080;
@@ -26,7 +26,7 @@ export function clearBadges(items) {
  * Things the child may tap to count; never required. `worth` is 1, or 10 for a
  * basket. Each new thing adds on; a counted one says its number again.
  */
-export function makeCounter(items, { sound, clock }) {
+export function makeCounter(items, { sound, gap }) {
   let total = 0;
 
   function mark({ node, worth }) {
@@ -55,12 +55,12 @@ export function makeCounter(items, { sound, clock }) {
       }
     },
     /** The game counts everything aloud. */
-    async countAll() {
+    *countAll() {
       reset();
       for (const item of items) {
         const n = mark(item);
         sound.sayNumber(n);
-        await clock.wait(countGap(n));
+        yield gap(n);
       }
     },
   };

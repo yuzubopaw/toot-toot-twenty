@@ -145,6 +145,10 @@
 
 .level-badge {
   position: relative;
+  display: grid;
+  align-items: center;
+  /* On a phone the picture is lower than a finger needs. */
+  min-height: 56px;
   aspect-ratio: 220 / 120;
   border-radius: 26px;
 }
@@ -317,6 +321,12 @@
   translate: -50.6% -52.3%;
 }
 
+/* This picture fills more of its card, from the bunny's tail to the star. */
+.mini-card img[src*="card-what-next"] {
+  height: 170%;
+  translate: -49.8% -53.4%;
+}
+
 .level-badge.is-big {
   width: clamp(110px, 32vmin, 230px);
 }
@@ -411,6 +421,63 @@
 
 @keyframes fill {
   to { background-position: 0 0; }
+}
+
+/* Phones: everything fits without scrolling. */
+.settings[data-mode="compact"] .settings-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 8px;
+  width: min(816px, 100%);
+  padding: 6px 14px 8px;
+}
+
+.settings[data-mode="compact"] .settings-row {
+  margin: 0;
+  padding: 5px 12px 8px;
+}
+
+.settings[data-mode="compact"] h3 {
+  margin-bottom: 3px;
+  font-size: 17px;
+}
+
+.settings[data-mode="compact"] .settings-level {
+  font-size: 15px;
+}
+
+.settings[data-mode="compact"] .level-badge {
+  margin-bottom: 4px;
+}
+
+.settings[data-mode="compact"] .option {
+  padding: 6px 14px;
+  font-size: 17px;
+}
+
+@media (max-width: 480px) {
+  .settings-title {
+    font-size: 21px;
+  }
+
+  .settings-row {
+    padding: 6px 12px 10px;
+  }
+
+  .settings-controls {
+    gap: 8px;
+  }
+
+  .settings-level {
+    width: calc((100% - 24px) / 4);
+    font-size: 13px;
+  }
+
+  .option {
+    padding: 8px 12px;
+    font-size: 16px;
+  }
 }
 
 .dialog.is-words {

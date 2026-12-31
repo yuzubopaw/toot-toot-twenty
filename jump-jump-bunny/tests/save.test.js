@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chooseLevel, invitedLevel, recordVisit } from '../../shared/levels.js';
 import { MAX_LEVEL } from '../src/game/problems.js';
-import { SAVE_KEY, defaultState, load, persist, resetProgress } from '../src/app/storage/save.js';
+import { SAVE_KEY, defaultState, load, openStorage, persist, resetProgress } from '../src/app/storage/save.js';
 
 function memory(saved) {
   const mem = new Map();
@@ -14,6 +14,28 @@ const oldSave = (recent) => ({
   settings: { muted: true, voice: false, motion: 'reduce' },
   progress: { visits: { howMany: 3, countOut: 1, next: 0 }, recent },
   meta: { updatedAt: 5 },
+});
+
+describe('test runs', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('neither read nor write the real save with ?save=fresh', () => {
+    const real = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() };
+    vi.stubGlobal('localStorage', real);
+    const storage = openStorage('fresh');
+    const state = load(storage);
+    state.settings.muted = true;
+    expect(persist(state, storage)).toBe(true);
+    expect(load(storage).settings.muted).toBe(true);
+    for (const call of Object.values(real)) expect(call).not.toHaveBeenCalled();
+    expect(openStorage(null)).toBe(real);
+  });
+
+  it('play on without a save where the browser forbids storage', () => {
+    vi.stubGlobal('localStorage', { setItem() { throw new Error('full'); } });
+    const storage = openStorage(null);
+    expect(persist(load(storage), storage)).toBe(true);
+  });
 });
 
 describe('save', () => {

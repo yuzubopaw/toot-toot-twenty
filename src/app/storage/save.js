@@ -1,4 +1,5 @@
 import { defaultLevels, normalizeLevels, recordVisit } from '../../../shared/levels.js';
+import { createEphemeralStorage } from '../../../shared/testBridge.js';
 import { awardCollectible } from '../../game/collectibles.js';
 import { MAX_LEVEL } from '../../game/stations.js';
 
@@ -17,26 +18,16 @@ export function defaultState() {
   };
 }
 
-function memoryStorage() {
-  const mem = new Map();
-  return {
-    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-    setItem: (k, v) => mem.set(k, String(v)),
-    removeItem: (k) => mem.delete(k),
-  };
-}
-
-let fallbackStorage = null;
-
-function defaultStorage() {
+/** `fresh` never even looks at the child's own save. Without storage the game forgets on reload. */
+export function openStorage(kind) {
+  if (kind === 'fresh') return createEphemeralStorage();
   try {
     const probe = '__toot_probe';
     globalThis.localStorage.setItem(probe, '1');
     globalThis.localStorage.removeItem(probe);
     return globalThis.localStorage;
   } catch {
-    fallbackStorage ||= memoryStorage();
-    return fallbackStorage;
+    return createEphemeralStorage();
   }
 }
 
@@ -52,7 +43,7 @@ function safeCollection(raw) {
   return { unlockedIds, nextIndex: Number.isInteger(next) && next >= 0 ? next : unlockedIds.length };
 }
 
-export function load(storage = defaultStorage()) {
+export function load(storage) {
   try {
     const saved = JSON.parse(storage.getItem(SAVE_KEY));
     if (!saved || saved.v !== 1) return defaultState();
@@ -71,7 +62,7 @@ export function load(storage = defaultStorage()) {
   }
 }
 
-export function persist(state, storage = defaultStorage()) {
+export function persist(state, storage) {
   try {
     state.meta.updatedAt = Date.now();
     storage.setItem(SAVE_KEY, JSON.stringify(state));

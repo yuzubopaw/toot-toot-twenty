@@ -1,10 +1,32 @@
 {
   "parked_fingerprints": [],
   "required_cells": [
+    { "cell_id": "chooser_desktop", "screen": "chooser", "viewport": "1280x800", "phase": "acting" },
     { "cell_id": "chooser_ipad_land", "screen": "chooser", "viewport": "1024x690", "phase": "acting" },
+    { "cell_id": "chooser_ipad_port", "screen": "chooser", "viewport": "820x1106", "phase": "acting" },
+    { "cell_id": "chooser_phone_port", "screen": "chooser", "viewport": "390x664", "phase": "acting" },
+    { "cell_id": "chooser_phone_land", "screen": "chooser", "viewport": "844x340", "phase": "acting" },
+    { "cell_id": "bake_title_ipad_land", "screen": "bake_title", "viewport": "1024x690", "phase": "acting" },
+    { "cell_id": "bake_map_ipad_land", "screen": "bake_map", "level": 2, "viewport": "1024x690", "phase": "acting" },
+    { "cell_id": "bake_map_phone_port", "screen": "bake_map", "level": 4, "viewport": "390x664", "phase": "acting" },
+    { "cell_id": "bake_l1_plates_ipad_land", "screen": "bake_play", "level": 1, "mode": "plates", "viewport": "1024x690", "phase": "answering" },
+    { "cell_id": "bake_l1_miss1_ipad_land", "screen": "bake_play", "level": 1, "mode": "plates", "viewport": "1024x690", "phase": "miss1" },
+    { "cell_id": "bake_l2_trays_ipad_port", "screen": "bake_play", "level": 2, "mode": "trays", "viewport": "820x1106", "phase": "answering" },
+    { "cell_id": "bake_l2_reveal_ipad_port", "screen": "bake_play", "level": 2, "mode": "trays", "viewport": "820x1106", "phase": "reveal" },
+    { "cell_id": "bake_l3_boxes_desktop", "screen": "bake_play", "level": 3, "mode": "boxes", "viewport": "1280x800", "phase": "answering" },
+    { "cell_id": "bake_l3_jumps_phone_port", "screen": "bake_play", "level": 3, "mode": "jumps", "viewport": "390x664", "phase": "answering" },
+    { "cell_id": "bake_l4_10x10_phone_port", "screen": "bake_play", "level": 4, "mode": "plates", "fact": "10x10", "viewport": "390x664", "phase": "count" },
+    { "cell_id": "bake_l4_10x10_phone_land", "screen": "bake_play", "level": 4, "mode": "boxes", "fact": "10x10", "viewport": "844x340", "phase": "answering" },
+    { "cell_id": "bake_l4_6x9_phone_port", "screen": "bake_play", "level": 4, "mode": "trays", "fact": "6x9", "viewport": "390x664", "phase": "answering" },
+    { "cell_id": "bake_l4_6x9_phone_land", "screen": "bake_play", "level": 4, "mode": "trays", "fact": "6x9", "viewport": "844x340", "phase": "answering" },
+    { "cell_id": "bake_leave_dialog_ipad_land", "screen": "bake_play", "level": 2, "mode": "plates", "viewport": "1024x690", "phase": "dialog" },
+    { "cell_id": "bake_parade_desktop", "screen": "bake_parade", "level": 2, "viewport": "1280x800", "phase": "end" },
+    { "cell_id": "bunny_map_ipad_land", "screen": "bunny_map", "level": 2, "viewport": "1024x690", "phase": "acting" },
+    { "cell_id": "bunny_l1_howmany_ipad_port", "screen": "bunny_play", "level": 1, "mode": "howMany", "viewport": "820x1106", "phase": "answering" },
+    { "cell_id": "bunny_parade_desktop", "screen": "bunny_parade", "level": 1, "viewport": "1280x800", "phase": "end" },
     { "cell_id": "toot_l1_ipad_land", "screen": "toot_play", "level": 1, "viewport": "1024x690", "phase": "answering" },
-    { "cell_id": "toot_l5_phone_land", "screen": "toot_play", "level": 5, "viewport": "844x340", "phase": "count" },
-    { "cell_id": "bunny_l1_ipad_port", "screen": "bunny_play", "level": 1, "viewport": "820x1106", "phase": "answering" },
-    { "cell_id": "ice_l2_phone_port", "screen": "ice_play", "level": 2, "viewport": "390x664", "phase": "answering" }
+    { "cell_id": "toot_l5_phone_land", "screen": "toot_play", "level": 5, "viewport": "844x340", "phase": "answering" },
+    { "cell_id": "ice_map_ipad_land", "screen": "ice_map", "level": 2, "viewport": "1024x690", "phase": "acting" },
+    { "cell_id": "ice_l2_phone_port", "screen": "ice_play", "level": 2, "mode": "plop", "viewport": "390x664", "phase": "answering" }
   ]
 }

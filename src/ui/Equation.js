@@ -1,10 +1,10 @@
 import { onActivate } from '../app/input/pointer.js';
-import { h, setVars } from './dom.js';
+import { h, mark, setVars } from './dom.js';
 import { ICONS } from './icons.js';
 
 /** The sum. The first number is coral and the second blue, like their trains. */
 export function createEquation({ onTap }) {
-  const el = h('button', 'equation');
+  const el = mark(h('button', 'equation'), 'chrome', 'equation');
   el.type = 'button';
   onActivate(el, onTap);
   let blank = null;
@@ -27,6 +27,8 @@ export function createEquation({ onTap }) {
       const answer = String(kind === 'join' ? total : b);
       setVars(el, { '--digits': [a, kind === 'join' ? b : total, answer].join('').length, '--blank': answer.length });
     },
+    /** The sum as it stands on the page. */
+    text: () => [...el.children].filter((part) => !part.classList.contains('eq-icon')).map((part) => part.textContent).join(' '),
     solve(n) {
       blank.className = 'eq-blank is-solved';
       blank.textContent = String(n);

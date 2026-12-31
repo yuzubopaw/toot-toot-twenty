@@ -197,6 +197,11 @@
   justify-content: space-between;
 }
 
+.settings-corner {
+  display: flex;
+  gap: 8px;
+}
+
 .settings-bar .chrome-btn {
   width: 56px;
   height: 56px;
@@ -250,7 +255,7 @@
 }
 
 .option {
-  min-height: 48px;
+  min-height: 56px;
   padding: 4px 16px;
   border: 3px solid var(--ink);
   border-radius: 16px;
@@ -271,16 +276,23 @@
   background: var(--rose);
 }
 
-@media (max-height: 479px) {
-  .settings {
-    flex-direction: row;
+@media (max-width: 599px) {
+  .option {
+    min-height: 48px;
   }
+}
 
+@media (max-height: 479px) {
+  /* The card goes between the corner buttons. */
   .settings-bar {
-    flex-direction: column;
+    position: absolute;
+    inset: 0 0 auto;
   }
 
   .settings-body {
+    width: auto;
+    height: 100%;
+    margin: 0 128px 0 64px;
     gap: 6px;
     padding: 6px;
   }
@@ -295,7 +307,7 @@
   }
 
   .option {
-    min-height: 40px;
+    min-height: 44px;
     padding: 2px 12px;
     font-size: 15px;
   }

@@ -1,3 +1,4 @@
+import { numberWords } from '../../../../shared/numberWords.js';
 import { el, picture, place, replay } from '../../ui/dom.js';
 import { fallingScoop, fallingTub, sceneOf } from '../../game/scene.js';
 
@@ -6,6 +7,16 @@ const FALL_GAP_MS = 110;
 const TEN_PAUSE_MS = 700;
 const HOP_MS = 620;
 const TUB_MS = 900;
+/** Silence between two spoken numbers. */
+const NUMBER_GAP_MS = 80;
+/** In a hop the landing comes first, then the number. */
+const HOP_SAY_MS = 200;
+
+/** On the page, with a size and with a picture that did not fail to load. */
+function isShown(node) {
+  const img = node.querySelector('img');
+  return node.offsetWidth > 4 && window.getComputedStyle(node).visibility !== 'hidden' && !(img.complete && !img.naturalWidth);
+}
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
@@ -14,7 +25,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
  * Each part is made once. `place(board)` positions it from the layout;
  * classes show the state, so a resize in the middle of a round is harmless.
  */
-export function createBoardView(problem, { later, sound, reduced, onTen }) {
+export function createBoardView(problem, { later, sound, voiceMs, reduced, onTen }) {
   const scene = sceneOf(problem);
   const node = el('board');
   const running = [];
@@ -23,7 +34,13 @@ export function createBoardView(problem, { later, sound, reduced, onTen }) {
     return child;
   };
   const all = (count, make) => range(count).map((i) => add(make(i)));
-  const item = (kind, art) => el(`item ${kind}`, { kids: [picture(art)] });
+  const item = (kind, art) => {
+    const thing = el(`item ${kind}`, { kids: [picture(art)] });
+    thing.dataset.countable = art === 'tub-ten' ? '10' : '1';
+    return thing;
+  };
+  /** Room for each number to be said to its end. */
+  const beat = (numbers, least) => Math.max(least, ...numbers.map((n) => voiceMs(numberWords(n)) + NUMBER_GAP_MS));
 
   const hasPath = Boolean(scene.path);
   const isPairs = Boolean(scene.other);
@@ -146,13 +163,14 @@ export function createBoardView(problem, { later, sound, reduced, onTen }) {
   /** Runs `each(k)` for every hop; returns how long that takes. */
   function hopBack(each) {
     const { from, hops } = scene.path;
+    const hopMs = beat(range(hops).map((k) => scene.path.tiles[from - k - 1]), HOP_MS);
     range(hops).forEach((k) => later(() => {
       hopped = k + 1;
       hopMarker(from - k, from - hopped);
       sound.play('hop');
       each(k);
-    }, k * HOP_MS));
-    return hops * HOP_MS;
+    }, k * hopMs));
+    return hops * hopMs;
   }
 
   function landingTile(show) {
@@ -168,7 +186,7 @@ export function createBoardView(problem, { later, sound, reduced, onTen }) {
       const landed = hopBack((k) => {
         dropOne(falling[k]);
         // The last number is the answer, so it is not said.
-        if (k < scene.path.hops - 1) later(() => sound.sayNumber(scene.path.tiles[scene.path.from - k - 1]), 200);
+        if (k < scene.path.hops - 1) later(() => sound.sayNumber(scene.path.tiles[scene.path.from - k - 1]), HOP_SAY_MS);
         else landingTile(false);
       });
       return landed + 100;
@@ -261,29 +279,39 @@ export function createBoardView(problem, { later, sound, reduced, onTen }) {
     return steps.concat(ones.map((scoop) => ({ targets: [scoop], value: (value += 1) })));
   }
 
-  /** Counts it out aloud, or hops back again on the path. Returns the length in ms. */
-  function countOut() {
+  /** Counts it out aloud, or hops back again on the path, then calls `onDone`. */
+  function countOut(onDone) {
     clearCount();
     if (hasPath) {
       hopped = 0;
       place(marker, layout.markers[scene.path.from]);
       landingTile(false);
-      later(() => hopBack((k) => {
-        if (k === scene.path.hops - 1) landingTile(true);
-        later(() => sound.sayNumber(scene.path.tiles[scene.path.from - k - 1]), 200);
-      }), HOP_MS);
-      return (scene.path.hops + 1) * HOP_MS + 300;
+      later(() => {
+        const ms = hopBack((k) => {
+          if (k === scene.path.hops - 1) landingTile(true);
+          later(() => sound.sayNumber(scene.path.tiles[scene.path.from - k - 1]), HOP_SAY_MS);
+        });
+        later(onDone, ms + 300);
+      }, HOP_MS);
+      return;
     }
     const steps = countSteps();
-    const gap = steps.at(-1)?.value > 10 ? 800 : 640;
-    if (!steps.length) sound.say('None left. Zero!');
+    const gap = beat(steps.map((step) => step.value), steps.at(-1)?.value > 10 ? 800 : 640);
+    if (!steps.length) {
+      const say = (line) => {
+        sound.say(line);
+        return voiceMs(line);
+      };
+      later(onDone, Math.max(1040, say('None left. Zero!') + NUMBER_GAP_MS));
+      return;
+    }
     steps.forEach((step, i) => later(() => {
       step.targets.slice(0, -1).forEach((t) => badge(t, ''));
       badge(step.targets.at(-1), step.value);
       sound.play('step');
       sound.sayNumber(step.value);
     }, i * gap));
-    return Math.max(1, steps.length) * gap + 400;
+    later(onDone, steps.length * gap + 400);
   }
 
   /** A child may touch things to count them. */
@@ -296,6 +324,16 @@ export function createBoardView(problem, { later, sound, reduced, onTen }) {
     badge(thing, tapped[key]);
     sound.play('count', { n: tapped[key] });
     later(() => sound.sayNumber(tapped[key]), 120);
+  }
+
+  /**
+   * Read back from the page: what is still on the counter, what lies on the mat and
+   * what belongs to the other cone. An opened tub is empty: its ten stand beside it.
+   */
+  function countPictured() {
+    const sum = (nodes) => nodes.filter((n) => isShown(n) && !n.classList.contains('is-opened'))
+      .reduce((total, n) => total + Number(n.dataset.countable), 0);
+    return { left: sum([...tubs, ...scoops]), fallen: sum([...fallenTubs, ...fallenScoops]), other: sum([...otherTubs, ...otherScoops]) };
   }
 
   // The extra ones in Twin Cones are ringed, because they are the question.
@@ -316,5 +354,5 @@ export function createBoardView(problem, { later, sound, reduced, onTen }) {
     });
   }
 
-  return { node, scene, place: placeAll, enter, openTub, drop, settle, countOut, countTap, stopMotion };
+  return { node, scene, place: placeAll, enter, openTub, drop, settle, countOut, countTap, countPictured, stopMotion };
 }

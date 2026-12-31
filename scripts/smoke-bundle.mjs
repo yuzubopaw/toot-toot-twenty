@@ -8,7 +8,7 @@ const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const outDir = new URL('../tmp-smoke/bundle/', import.meta.url);
 mkdirSync(outDir, { recursive: true });
 
-const GAMES = ['ttt', 'jjb', 'oic'];
+const GAMES = ['ttt', 'jjb', 'oic', 'bbb'];
 const SIZES = [[1280, 800], [820, 1106], [390, 664]];
 
 const browser = await puppeteer.launch({
@@ -42,6 +42,8 @@ async function checkSize([width, height]) {
 
   await page.goto(url, { waitUntil: 'networkidle0' });
   for (const game of GAMES) await onScreen(`a[href="./${game}/"]`);
+  const cards = await page.$$eval('a[data-hit-role="card"]', (links) => links.length);
+  if (cards !== GAMES.length) problems.push(`the chooser has ${cards} cards, not ${GAMES.length}`);
   await shot('gate');
   for (const game of GAMES) {
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click(`a[href="./${game}/"]`)]);

@@ -11,7 +11,10 @@ export function meadowBoard(problem, env) {
     const here = i < problem.n;
     if (here) slot.appendChild(bunnyFigure(BUNNIES[i % BUNNIES.length]));
     slot.appendChild(image(here ? 'pad-flower' : 'pad-lily', 'pad-art'));
-    if (here) slot.classList.add('is-countable');
+    if (here) {
+      slot.classList.add('is-countable');
+      slot.dataset.countable = 1;
+    }
     board.appendChild(slot);
     return slot;
   });

@@ -1,11 +1,10 @@
 import { stepsLayout } from '../layout.js';
 import { el, setRect } from '../../ui/dom.js';
 import { bounce } from '../../ui/motion.js';
-import { countGap } from './counting.js';
 
 /** Smallest to biggest: each number goes on the next step and the bunny climbs. */
 export function stepsBoard(problem, env) {
-  const { hero, sound, clock } = env;
+  const { hero, sound, gap } = env;
   const board = el('div', 'board');
   const steps = problem.sequence.map((_, i) => {
     const step = el('div', `step step-${i + 1}`);
@@ -47,7 +46,7 @@ export function stepsBoard(problem, env) {
     },
     step: () => climb(1),
     /** Each number shows on its step in turn, then goes away again. */
-    async demo() {
+    *demo() {
       for (let i = 0; i < steps.length; i += 1) {
         const n = problem.sequence[i];
         write(i, n);
@@ -55,7 +54,7 @@ export function stepsBoard(problem, env) {
         env.glow(n, true);
         sound.play('step');
         sound.sayNumber(n);
-        await clock.wait(countGap(n) + 150);
+        yield gap(n, 150);
         env.glow(n, false);
       }
       steps.forEach((step, i) => {
@@ -63,11 +62,11 @@ export function stepsBoard(problem, env) {
         if (i >= climbed) write(i, '');
       });
     },
-    async win() {
+    *win() {
       climb(2);
-      await clock.wait(620);
+      yield 620;
       climb(3);
-      await clock.wait(560);
+      yield 560;
       hero.cheer(true);
       hero.jump();
     },

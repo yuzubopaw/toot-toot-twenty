@@ -7,9 +7,11 @@
     "dev": "vite --host",
     "dev:jjb": "vite --host --config jump-jump-bunny/vite.config.js",
     "dev:oic": "vite --host --config oh-no-ice-cream/vite.config.js",
+    "dev:bbb": "vite --host --config bake-bake-bear/vite.config.js",
     "build": "node scripts/build-site.mjs",
     "preview": "vite preview --host --outDir dist",
-    "test": "vitest run && vitest run --config jump-jump-bunny/vitest.config.js && vitest run --config oh-no-ice-cream/vitest.config.js",
+    "deploy": "node scripts/publish.mjs",
+    "test": "vitest run && vitest run --config jump-jump-bunny/vitest.config.js && vitest run --config oh-no-ice-cream/vitest.config.js && vitest run --config bake-bake-bear/vitest.config.js",
     "test:watch": "vitest",
     "lint": "eslint ."
   },

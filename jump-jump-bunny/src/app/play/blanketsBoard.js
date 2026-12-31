@@ -1,19 +1,19 @@
 import { blanketsLayout } from '../layout.js';
-import { button, el, setRect } from '../../ui/dom.js';
+import { button, el, mark, setRect } from '../../ui/dom.js';
 import { bounce } from '../../ui/motion.js';
 import { amountPicture } from './amount.js';
-import { badge, countGap } from './counting.js';
+import { badge } from './counting.js';
 
 const SIDES = ['left', 'right'];
 
 /** Which blanket has more? The blankets are the buttons. */
 export function blanketsBoard(problem, env) {
-  const { hero, sound, clock } = env;
+  const { hero, sound, gap } = env;
   const board = el('div', 'board');
   const loose = Math.max(problem.a, problem.b) <= 10;
   const blankets = SIDES.map((side, i) => {
     const n = [problem.a, problem.b][i];
-    const node = button(`blanket blanket-${side}`, `${n} carrots`, '', () => env.answer(side));
+    const node = mark(button(`blanket blanket-${side}`, `${n} carrots`, '', () => env.answer(side)), 'answer', `blanket-${side}`);
     node.dataset.answer = side;
     // Loose carrots are for counting, so their number shows only at the end.
     const tag = loose ? null : el('b', 'blanket-tag', String(n));
@@ -49,14 +49,14 @@ export function blanketsBoard(problem, env) {
     },
     targets: () => ({ left: blankets[0].node, right: blankets[1].node }),
     /** Pair things up, one from each side; what is left over glows. */
-    async demo() {
+    *demo() {
       const count = (kind) => Math.max(...blankets.map(({ picture }) => picture[kind].length));
       for (const { picture } of blankets) for (const { node } of picture.items) node.classList.remove('is-paired', 'is-extra');
       for (let i = 0; i < count('baskets'); i += 1) {
         pairUp('baskets', i);
         sound.play('bundle');
         sound.sayNumber((i + 1) * 10);
-        await clock.wait(countGap((i + 1) * 10));
+        yield gap((i + 1) * 10);
       }
       // With a whole basket left over the ones do not matter.
       if (blankets[0].picture.baskets.length !== blankets[1].picture.baskets.length) return;
@@ -64,7 +64,7 @@ export function blanketsBoard(problem, env) {
         pairUp('carrots', i);
         sound.play('count', { n: i + 1 });
         sound.sayNumber(i + 1);
-        await clock.wait(countGap(i + 1));
+        yield gap(i + 1);
       }
     },
     win() {

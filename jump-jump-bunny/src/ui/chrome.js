@@ -1,5 +1,5 @@
-import { chooserHref } from '../app/gate.js';
-import { button, el, image } from './dom.js';
+import { ALL_GAMES_ICON, chooserHref } from '../app/gate.js';
+import { button, el, image, mark } from './dom.js';
 import { ICONS } from './icons.js';
 
 export function scenery() {
@@ -15,29 +15,45 @@ export function applyMute(btn, muted) {
 }
 
 export function muteButton(ctx) {
-  const btn = button('chrome-btn', '', '', () => ctx.toggleMute());
+  const btn = mark(button('chrome-btn', '', '', () => ctx.toggleMute()), 'chrome', 'mute');
   btn.dataset.mute = '1';
-  applyMute(btn, ctx.save.settings.muted);
+  applyMute(btn, ctx.isMuted());
   return btn;
 }
 
-export const homeButton = (onPress) => button('chrome-btn', 'Home', ICONS.home, onPress);
+export const homeButton = (onPress) => mark(button('chrome-btn', 'Home', ICONS.home, onPress), 'chrome', 'home');
 
-export const gearButton = (ctx) => button('chrome-btn', 'Grown-ups', ICONS.gear, () => ctx.go('settings'));
+export const gearButton = (ctx) => mark(
+  button('chrome-btn', 'Grown-ups', ICONS.gear, () => ctx.go('settings')),
+  'chrome',
+  'settings',
+);
 
-/** Back to the page with all the games, or null when this game stands alone. */
-export function gamesLink() {
-  const href = chooserHref(location.pathname);
+/**
+ * Back to the page with all the games, or null when this game stands alone.
+ * `onPress(href)` asks first instead of leaving at once.
+ */
+export function gamesLink(onPress) {
+  const href = chooserHref();
   if (!href) return null;
-  const link = el('a', 'chrome-btn', ICONS.games);
+  if (onPress) return mark(button('chrome-btn', 'All games', ALL_GAMES_ICON, () => onPress(href)), 'chrome', 'all-games');
+  const link = mark(el('a', 'chrome-btn', ALL_GAMES_ICON), 'chrome', 'all-games');
   link.href = href;
   link.setAttribute('aria-label', 'All games');
   return link;
 }
 
+/** The top right corner: All games first, then the screen's own buttons. */
+export function chromeEnd(games, ...buttons) {
+  const end = el('div', 'chrome-end');
+  end.append(...[games, ...buttons].filter(Boolean));
+  return end;
+}
+
 export function levelBadge(level, className, onPress) {
   const btn = button(`level-badge ${className}`, `${level} ${level === 1 ? 'star' : 'stars'}`, '', onPress);
   btn.dataset.level = level;
+  mark(btn, 'chrome', `level-${level}`);
   btn.append(image(`badge-stars-${level}`));
   return btn;
 }

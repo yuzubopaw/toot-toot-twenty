@@ -1,11 +1,10 @@
 import { stonesLayout } from '../layout.js';
 import { el, image, setRect } from '../../ui/dom.js';
 import { bounce } from '../../ui/motion.js';
-import { countGap } from './counting.js';
 
 /** What comes next, or first? The bunny hops onto the empty stone. */
 export function stonesBoard(problem, env) {
-  const { hero, sound, clock } = env;
+  const { hero, sound, gap } = env;
   const board = el('div', 'board');
   const pond = el('div', 'pond');
   const stones = problem.stones.map((n, i) => {
@@ -51,7 +50,7 @@ export function stonesBoard(problem, env) {
       hero.face(problem.hidden === 0);
     },
     /** The bunny walks the whole row while the game says the numbers. */
-    async demo() {
+    *demo() {
       for (let i = 0; i < stones.length; i += 1) {
         const n = problem.stones[i];
         if (at !== i) hero.hop(spot(i));
@@ -60,13 +59,13 @@ export function stonesBoard(problem, env) {
         sound.sayNumber(n);
         if (i === problem.hidden) show(i, true);
         bounce(stones[i].firstElementChild);
-        await clock.wait(countGap(n));
+        yield gap(n);
       }
       show(problem.hidden, false);
       if (at !== home) hero.hop(spot(home));
       at = home;
       hero.face(problem.hidden === 0);
-      await clock.wait(500);
+      yield 500;
     },
     win() {
       at = problem.hidden;

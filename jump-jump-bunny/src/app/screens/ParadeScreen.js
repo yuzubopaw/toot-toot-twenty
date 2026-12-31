@@ -1,24 +1,21 @@
 import { chooseLevel, invitedLevel } from '../../../../shared/levels.js';
-import { MAX_LEVEL } from '../../game/problems.js';
+import { MAX_LEVEL, VISIT_LENGTH } from '../../game/problems.js';
 import { BUNNIES, bunnyFigure, leapFigure } from '../../ui/Bunny.js';
-import { homeButton, levelBadge, muteButton, scenery } from '../../ui/chrome.js';
-import { button, el, image } from '../../ui/dom.js';
+import { chromeEnd, gamesLink, homeButton, levelBadge, muteButton, scenery } from '../../ui/chrome.js';
+import { button, el, image, mark } from '../../ui/dom.js';
 import { createFx } from '../../ui/fx.js';
 import { ICONS } from '../../ui/icons.js';
 import { animate } from '../../ui/motion.js';
-import { createClock } from '../clock.js';
 import { layoutMode } from '../layout.js';
-import { persist } from '../storage/save.js';
 
 const ENTER_MS = 2400;
 
 /** The end of a visit: the bunnies hop home together. */
 export function renderParadeScreen(root, ctx, { activity, level }) {
-  const { save, sound } = ctx;
-  const clock = createClock();
+  const { save, sound, clock } = ctx;
   const screen = el('div', 'screen parade');
   const chrome = el('div', 'chrome');
-  chrome.append(muteButton(ctx), homeButton(() => ctx.go('map')));
+  chrome.append(muteButton(ctx), chromeEnd(gamesLink(), homeButton(() => ctx.go('map'))));
   const scene = el('div', 'parade-scene');
   const line = el('div', 'parade-line');
   const figures = BUNNIES.map((kind) => {
@@ -30,22 +27,22 @@ export function renderParadeScreen(root, ctx, { activity, level }) {
   });
   scene.append(image('blossom-tree', 'parade-tree'), image('burrow', 'parade-burrow'), line);
   const actions = el('div', 'parade-actions');
-  actions.append(button('big-btn is-go', 'Play again', ICONS.again, () => {
+  actions.append(mark(button('big-btn is-go', 'Play again', ICONS.again, () => {
     sound.play('hop');
     ctx.go('play', { activity, level });
-  }));
+  }), 'chrome', 'again'));
   const invited = invitedLevel(save.levels, MAX_LEVEL);
   if (invited) {
     const badge = levelBadge(invited, 'is-invited is-big', () => {
       save.levels = chooseLevel(save.levels, invited);
-      persist(save);
+      ctx.store();
       sound.play('sparkle');
       ctx.go('map');
     });
     badge.appendChild(image('sparkle', 'badge-sparkle'));
     actions.append(badge);
   }
-  const map = button('big-btn', 'More games', '', () => ctx.go('map'));
+  const map = mark(button('big-btn', 'More games', '', () => ctx.go('map')), 'chrome', 'map');
   for (const card of ['card-hop-to', 'card-what-next', 'card-compare', 'card-how-many']) {
     const mini = el('span', 'mini-card');
     mini.appendChild(image(card));
@@ -73,11 +70,5 @@ export function renderParadeScreen(root, ctx, { activity, level }) {
   sound.play('fanfare');
   clock.later(() => sound.say(invited ? 'Hooray! New stars for you!' : 'Hooray! Great counting!'), 1900);
 
-  return {
-    resize: layout,
-    destroy() {
-      clock.stop();
-      sound.stopVoice();
-    },
-  };
+  return { resize: layout, state: () => ({ phase: 'end', level, mode: activity, round: VISIT_LENGTH }) };
 }

@@ -1,7 +1,6 @@
 import { onActivate } from '../input/pointer.js';
-import { bundleParentHref } from '../gate.js';
 import { gamesButton, iconButton, muteButton } from '../../ui/buttons.js';
-import { art, h } from '../../ui/dom.js';
+import { art, h, mark } from '../../ui/dom.js';
 import { ICONS } from '../../ui/icons.js';
 
 /** One thing to do: tap the big train. */
@@ -10,10 +9,10 @@ export function renderTitleScreen(screen, ctx) {
     'div',
     'chrome',
     muteButton(ctx),
-    iconButton({ icon: 'shed', label: 'Engine shed', onTap: () => ctx.show('shed') }),
+    iconButton({ icon: 'shed', label: 'Engine shed', id: 'shed', onTap: () => ctx.show('shed') }),
     h('span', 'spacer'),
-    gamesButton(bundleParentHref(location.pathname)),
-    iconButton({ icon: 'gear', label: 'Settings', onTap: () => ctx.show('settings') }),
+    gamesButton(),
+    iconButton({ icon: 'gear', label: 'Settings', id: 'settings', onTap: () => ctx.show('settings') }),
   );
 
   const title = h('h1', 'wordmark', h('span', 'word-a', 'Toot-Toot'), ' ', h('span', 'word-b', 'Express'));
@@ -28,7 +27,7 @@ export function renderTitleScreen(screen, ctx) {
   );
   const go = h('span', 'play-badge');
   go.innerHTML = ICONS.play;
-  const play = h('button', 'title-play', train, h('span', 'rails'), go);
+  const play = mark(h('button', 'title-play', train, h('span', 'rails'), go), 'chrome', 'play');
   play.type = 'button';
   play.setAttribute('aria-label', 'Tap to play');
   onActivate(play, () => {

@@ -1,0 +1,334 @@
+{
+  "version": "1.0.0",
+  "assets": [
+    {
+      "file": "jump-jump-bunny/public/images/bunny-sit.webp",
+      "native_px": [
+        560,
+        760
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        192,
+        260
+      ],
+      "notes": "White bunny with pink scarf sitting; head snugly connected to scarf/body (zero neck gap)."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/bunny-cheer.webp",
+      "native_px": [
+        560,
+        760
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        192,
+        260
+      ],
+      "notes": "White bunny with pink scarf cheering with stars; head snugly connected to scarf/body."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/friend-cocoa.webp",
+      "native_px": [
+        560,
+        760
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        192,
+        260
+      ],
+      "notes": "Brown bunny with yellow polka bandana; head snugly connected, zero stray ear artifacts."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/friend-peach.webp",
+      "native_px": [
+        560,
+        760
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        192,
+        260
+      ],
+      "notes": "Peach bunny with teal bow and collar; head snugly connected to collar/body."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/friend-lavender.webp",
+      "native_px": [
+        560,
+        760
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        192,
+        260
+      ],
+      "notes": "Lavender bunny with purple bow tie; head snugly connected to collar/body."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/card-how-many.webp",
+      "native_px": [
+        1920,
+        1280
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        1120,
+        747
+      ],
+      "notes": "Three bunnies on flower pads with connected necks inside safe crop {x:282,y:202,w:392,h:264}."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/card-hop-to.webp",
+      "native_px": [
+        1920,
+        1280
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        1120,
+        747
+      ],
+      "notes": "White bunny hopping across lily pads toward burrow with connected neck."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/card-what-next.webp",
+      "native_px": [
+        1920,
+        1280
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        1120,
+        747
+      ],
+      "notes": "White bunny on stepping stones 1-2-3->star with connected neck."
+    },
+    {
+      "file": "jump-jump-bunny/public/images/card-compare.webp",
+      "native_px": [
+        1920,
+        1280
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        1120,
+        747
+      ],
+      "notes": "Two bunnies beside picnic blankets with connected necks."
+    },
+    {
+      "file": "bake-bake-bear/public/images/bear-idle.webp",
+      "native_px": [
+        600,
+        720
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        240,
+        288
+      ],
+      "notes": "Plump brown bakery bear in chef hat and berry-red apron, head snugly attached to body."
+    },
+    {
+      "file": "bake-bake-bear/public/images/bear-cheer.webp",
+      "native_px": [
+        600,
+        720
+      ],
+      "anchor": "bottom-center",
+      "planned_max_display_px": [
+        240,
+        288
+      ],
+      "notes": "Bakery bear cheering happily with paws raised and sparkles, head snugly attached."
+    },
+    {
+      "file": "bake-bake-bear/public/images/cupcake-berry.webp",
+      "native_px": [
+        256,
+        256
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        110,
+        110
+      ],
+      "countable_items": 1
+    },
+    {
+      "file": "bake-bake-bear/public/images/cupcake-gold.webp",
+      "native_px": [
+        256,
+        256
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        110,
+        110
+      ],
+      "countable_items": 1
+    },
+    {
+      "file": "bake-bake-bear/public/images/plate.webp",
+      "native_px": [
+        480,
+        220
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        220,
+        100
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/box-ten.webp",
+      "native_px": [
+        600,
+        380
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        260,
+        165
+      ],
+      "countable_items": 10,
+      "notes": "Open bakery box holding an uncropped 2x5 array of 10 distinct countable cupcakes."
+    },
+    {
+      "file": "bake-bake-bear/public/images/bg-bakery.webp",
+      "native_px": [
+        1600,
+        1000
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        1280,
+        800
+      ],
+      "keep_clear_zones": [
+        [
+          0,
+          0,
+          280,
+          120
+        ],
+        [
+          1320,
+          0,
+          280,
+          120
+        ]
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/card-plates.webp",
+      "native_px": [
+        800,
+        560
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        380,
+        266
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/card-trays.webp",
+      "native_px": [
+        800,
+        560
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        380,
+        266
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/card-jumps.webp",
+      "native_px": [
+        800,
+        560
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        380,
+        266
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/card-boxes.webp",
+      "native_px": [
+        800,
+        560
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        380,
+        266
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/badge-stars-1.webp",
+      "native_px": [
+        220,
+        120
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        130,
+        60
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/badge-stars-2.webp",
+      "native_px": [
+        220,
+        120
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        130,
+        60
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/badge-stars-3.webp",
+      "native_px": [
+        220,
+        120
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        130,
+        60
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/badge-stars-4.webp",
+      "native_px": [
+        220,
+        120
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        130,
+        60
+      ]
+    },
+    {
+      "file": "bake-bake-bear/public/images/sparkle.webp",
+      "native_px": [
+        96,
+        96
+      ],
+      "anchor": "center",
+      "planned_max_display_px": [
+        64,
+        64
+      ]
+    }
+  ]
+}

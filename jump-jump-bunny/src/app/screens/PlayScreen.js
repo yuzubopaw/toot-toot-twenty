@@ -1,25 +1,25 @@
 import { recordVisit } from '../../../../shared/levels.js';
+import { numberWords } from '../../../../shared/numberWords.js';
 import { recordFact } from '../../game/facts.js';
-import { promptLine, retryLine, showLine, winLine } from '../../game/lines.js';
+import { countedNumbers, promptLine, retryLine, showLine, winLine } from '../../game/lines.js';
 import { VISIT_LENGTH, generateVisit } from '../../game/problems.js';
-import { mulberry32 } from '../../game/rng.js';
 import { answer, freshRound, triesOf, wanted } from '../../game/session.js';
 import { createHero } from '../../ui/Bunny.js';
-import { homeButton, muteButton, scenery } from '../../ui/chrome.js';
-import { button, el, image, imageUrl } from '../../ui/dom.js';
+import { chromeEnd, gamesLink, homeButton, muteButton, scenery } from '../../ui/chrome.js';
+import { button, el, image, imageUrl, mark } from '../../ui/dom.js';
 import { createFx } from '../../ui/fx.js';
 import { ICONS } from '../../ui/icons.js';
 import { bounce, wiggle } from '../../ui/motion.js';
-import { createClock } from '../clock.js';
+import { ALL_GAMES_ICON } from '../gate.js';
 import { frameSizes } from '../layout.js';
 import { basketsBoard } from '../play/basketsBoard.js';
 import { blanketsBoard } from '../play/blanketsBoard.js';
+import { countGap } from '../play/counting.js';
 import { hopBoard } from '../play/hopBoard.js';
 import { meadowBoard } from '../play/meadowBoard.js';
 import { promptPicture } from '../play/prompt.js';
 import { stepsBoard } from '../play/stepsBoard.js';
 import { stonesBoard } from '../play/stonesBoard.js';
-import { persist } from '../storage/save.js';
 
 const BOARDS = {
   howMany: meadowBoard,
@@ -31,24 +31,29 @@ const BOARDS = {
 };
 /** A sound effect first, then the words. */
 const SAY_AFTER = 350;
+const WIN_SAY_AFTER = 480;
 const REMIND_AFTER = 9000;
+/** Quiet time after a counted number, and after a whole line. */
+const NUMBER_TAIL = 100;
+const LINE_TAIL = 250;
 
-export function renderPlayScreen(root, ctx, { activity, level }) {
-  const { sound, save } = ctx;
-  const rng = mulberry32((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
-  const problems = generateVisit(activity, level, rng, save.progress.facts);
+export function renderPlayScreen(root, ctx, { activity, level, checkpoint = null }) {
+  const { sound, save, clock } = ctx;
+  const { seed, rng, facts } = ctx.nextVisit();
+  const problems = generateVisit(activity, level, rng, facts);
   const tries = [];
-  const clock = createClock();
 
   const play = el('div', 'screen play');
   const chrome = el('div', 'play-chrome');
   const middle = el('div', 'play-middle');
-  const tickets = el('div', 'tickets');
+  const tickets = mark(el('div', 'tickets'), 'badge', 'progress');
   const ticketEls = problems.map(() => el('span', 'ticket', ICONS.flower));
   tickets.append(...ticketEls);
-  const prompt = button('prompt', 'Say it again', '', repeatPrompt);
+  const prompt = mark(button('prompt', 'Say it again', '', repeatPrompt), 'prompt', 'prompt');
   middle.append(prompt, tickets);
-  chrome.append(muteButton(ctx), middle, homeButton(openLeave));
+  const leaveHome = () => openLeave('Home', ICONS.home, () => ctx.go('map'));
+  const leaveForGames = (href) => openLeave('All games', ALL_GAMES_ICON, () => globalThis.location.assign(href));
+  chrome.append(muteButton(ctx), middle, chromeEnd(gamesLink(leaveForGames), homeButton(leaveHome)));
   const stage = el('div', 'stage');
   const bar = el('div', 'bar');
   const actors = el('div', 'actors');
@@ -62,7 +67,8 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
   let board = null;
   let choices = new Map();
   let locked = false;
-  let leaving = false;
+  let dialog = null;
+  let dropDemo = () => {};
   let dropSay = () => {};
   let dropReminder = () => {};
 
@@ -82,9 +88,11 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
     fx,
     clock,
     sound,
+    /** Time for one counted number: a steady beat, but never before it is said. */
+    gap: (n, extra = 0) => Math.max(countGap(n) + extra, ctx.voiceMs(numberWords(n)) + NUMBER_TAIL),
     get round() { return round; },
     set round(next) { round = next; },
-    isLocked: () => locked || leaving || round.solved,
+    isLocked: () => locked || Boolean(dialog) || round.solved,
     toScreen({ x, y }) {
       const o = originOf(stage);
       return { x: o.x + x, y: o.y + y };
@@ -113,7 +121,7 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
 
   function repeatPrompt() {
     if (env.isLocked()) return;
-    bounce(prompt);
+    for (const part of prompt.children) bounce(part);
     sayLater(promptLine(round.problem), 0);
   }
 
@@ -126,7 +134,7 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
   }
 
   function choiceButton(value) {
-    const btn = button('choice', String(value), `<b>${value}</b>`, () => give(value));
+    const btn = mark(button('choice', String(value), `<b>${value}</b>`, () => give(value)), 'answer', `choice-${value}`);
     btn.dataset.answer = value;
     if (level === 1) {
       btn.classList.add('has-pips');
@@ -138,7 +146,7 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
   }
 
   function sameButton() {
-    const btn = button('choice choice-same', 'The same', '', () => give('same'));
+    const btn = mark(button('choice choice-same', 'The same', '', () => give('same')), 'answer', 'choice-same');
     btn.dataset.answer = 'same';
     const mini = (side) => `<span class="mini-blanket blanket-${side}"><img src="${imageUrl('carrot')}" alt=""><img src="${imageUrl('carrot')}" alt=""></span>`;
     btn.innerHTML = mini('left') + ICONS.equals + mini('right');
@@ -172,6 +180,8 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
     showState();
     layout();
     sound.play('pop');
+    // Fetched early, so that a line starts on time and has room to end.
+    if (ctx.voiceOn()) sound.preload(promptLine(problem, index), winLine(problem), 'Try again!');
     sayLater(promptLine(problem, index));
     remind();
   }
@@ -184,9 +194,12 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
     const target = round.solved ? null : wanted(round);
     for (const [value, node] of choices) {
       const right = value === target || value === 'burrow';
-      node.classList.toggle('is-dim', round.dimmed.includes(value) || (round.revealed && !right));
+      const dim = round.dimmed.includes(value) || (round.revealed && !right);
+      const placed = round.placed.includes(value) && !round.solved;
+      node.disabled = dim || placed;
+      node.classList.toggle('is-dim', dim);
       node.classList.toggle('is-shown', round.revealed && right && !round.solved);
-      node.classList.toggle('is-placed', round.placed.includes(value) && !round.solved);
+      node.classList.toggle('is-placed', placed);
     }
     play.classList.toggle('is-counting', locked && !round.solved);
   }
@@ -207,10 +220,10 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
       board.step();
       sound.sayNumber(value);
       showState();
-    } else win(value);
+    } else clock.run(win(value));
   }
 
-  async function miss(value) {
+  function miss(value) {
     const { problem, misses } = round;
     const node = choices.get(value) || choices.get('burrow');
     sound.stopVoice();
@@ -219,20 +232,27 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
     if (misses === 1) {
       showState();
       sayLater(retryLine(problem, value));
+      if (ctx.voiceOn()) sound.preload(...countedNumbers(problem).map(numberWords), 'Now you tap it!');
       return;
     }
     locked = true;
     showState();
-    await clock.wait(700);
-    await board.demo(round);
-    await clock.wait(250);
+    dropDemo = clock.run((function* demo() {
+      yield 700;
+      yield* board.demo();
+      yield 250;
+      endCount();
+    })());
+  }
+
+  function endCount() {
     locked = false;
     showState();
     if (round.revealed) sound.play('sparkle');
-    sayLater(round.revealed ? showLine(problem, wanted(round)) : 'Now you tap it!');
+    sayLater(round.revealed ? showLine(round.problem, wanted(round)) : 'Now you tap it!');
   }
 
-  async function win(value) {
+  function* win(value) {
     const { problem } = round;
     const count = triesOf(round);
     tries.push(count);
@@ -242,7 +262,7 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
       save.levels = recordVisit(save.levels, level, tries);
       save.progress.visits[activity] = (save.progress.visits[activity] || 0) + 1;
     }
-    persist(save);
+    ctx.store();
     sound.stopVoice();
     showState();
     const node = choices.get(value) || choices.get('burrow');
@@ -255,12 +275,13 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
     bounce(ticketEls[round.index]);
     const moving = board.win();
     // Order has two more climbs to show before the cheer.
-    if (problem.activity === 'order') await moving;
+    if (problem.activity === 'order') yield* moving;
     sound.play('cheer');
     fx.shower(play.clientWidth, play.clientHeight);
     fx.sparkles(env.point(node, 0.5, 0.5), Math.max(70, node.offsetWidth * 0.6));
-    sayLater(winLine(problem), 480);
-    await clock.wait(problem.activity === 'order' ? 3000 : 2300);
+    const line = winLine(problem);
+    sayLater(line, WIN_SAY_AFTER);
+    yield Math.max(problem.activity === 'order' ? 3000 : 2300, WIN_SAY_AFTER + ctx.voiceMs(line) + LINE_TAIL);
     if (last) ctx.go('parade', { activity, level });
     else startRound(round.index + 1);
   }
@@ -278,50 +299,116 @@ export function renderPlayScreen(root, ctx, { activity, level }) {
     board.layout(stage.clientWidth, stage.clientHeight);
   }
 
+  /* ---------- leaving ---------- */
+
   function hold(on) {
     if (on) {
       clock.pause();
       sound.stopVoice();
-    } else clock.resume();
+    } else if (!dialog) clock.resume();
   }
 
-  function openLeave() {
-    if (leaving) return;
-    leaving = true;
-    hold(true);
-    play.inert = true;
-    const overlay = el('div', 'overlay');
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-label', 'Stay or go home?');
-    const card = el('div', 'dialog');
-    const stay = button('dialog-btn is-go', 'Keep playing', '', () => {
-      overlay.remove();
-      play.inert = false;
-      leaving = false;
-      hold(false);
-    });
-    stay.append(image('bunny-cheer', 'dialog-art'), el('span', 'dialog-icon', ICONS.play));
-    const go = button('dialog-btn', 'Home', '', () => ctx.go('map'));
-    go.append(el('span', 'dialog-art', ICONS.home));
-    card.append(stay, go);
-    overlay.appendChild(card);
-    root.appendChild(overlay);
+  /** Two pictures: the bunny stays; the house or the four games leave. */
+  function openLeave(label, icon, leave) {
+    if (dialog) return;
     sound.play('tap');
+    hold(true);
+    // Nothing behind the dialog can be tapped.
+    play.inert = true;
+    dialog = el('div', 'overlay');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', 'Keep playing?');
+    const card = el('div', 'dialog');
+    const stay = mark(button('dialog-btn is-go', 'Keep playing', '', closeLeave), 'chrome', 'stay');
+    stay.append(image('bunny-cheer', 'dialog-art'), el('span', 'dialog-icon', ICONS.play));
+    const go = mark(button('dialog-btn', label, '', leave), 'chrome', 'leave');
+    go.append(el('span', 'dialog-art', icon));
+    card.append(stay, go);
+    dialog.appendChild(card);
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeLeave();
+    });
+    root.appendChild(dialog);
+    stay.focus({ preventScroll: true });
   }
 
-  function onVisibility() {
-    if (document.hidden) hold(true);
-    else if (!leaving) hold(false);
+  function closeLeave() {
+    dialog.remove();
+    dialog = null;
+    play.inert = false;
+    sound.play('tap');
+    hold(false);
+    // The question may have been cut off, so it comes again.
+    if (phase() === 'answering' && round.hopped === 0) sayLater(promptLine(round.problem));
   }
 
-  document.addEventListener('visibilitychange', onVisibility);
+  /* ---------- for the test bridge ---------- */
+
+  function phase() {
+    if (dialog) return 'dialog';
+    if (round.solved) return 'cheer';
+    if (locked) return 'count';
+    if (round.revealed) return 'reveal';
+    return round.misses === 1 ? 'miss1' : 'answering';
+  }
+
+  /** What is really drawn, read back from the page. */
+  function countPictured() {
+    if (activity !== 'howMany' && activity !== 'tenFrames') return null;
+    let sum = 0;
+    for (const node of stage.querySelectorAll('[data-countable]')) {
+      const { width, height } = node.firstElementChild.getBoundingClientRect();
+      if (width > 1 && height > 1 && node.checkVisibility?.() !== false) sum += Number(node.dataset.countable);
+    }
+    return sum;
+  }
+
+  function state() {
+    const { problem, index, misses } = round;
+    const now = phase();
+    const lockReason = ['dialog', 'cheer', 'count'].includes(now) ? now : '';
+    const numbers = [...stage.querySelectorAll('.stone b, .step b, .blanket-tag')].map((node) => node.textContent || '_');
+    return {
+      level,
+      mode: activity,
+      round: index + 1,
+      phase: now,
+      misses,
+      inputLocked: lockReason !== '',
+      lockReason,
+      visitSeed: seed,
+      problem: { ...problem },
+      equationText: numbers.join(' ') || null,
+      picturedCount: countPictured(),
+      logicalCount: Number.isInteger(problem.answer) ? problem.answer : null,
+      answer: problem.activity === 'order' ? wanted(round) ?? null : problem.answer,
+      choices: [...(problem.choices || [])],
+    };
+  }
+
+  /** `?state=miss1` and the like: make real misses, without waiting for the counting. */
+  function playUpTo(target) {
+    const misses = { miss1: 1, count: 2, reveal: 3 }[target] || 0;
+    const { problem } = round;
+    const values = problem.choices || Array.from({ length: problem.pads }, (_, i) => i + 1);
+    const wrong = values.filter((value) => value !== wanted(round));
+    for (let i = 0; i < misses; i += 1) {
+      const value = wrong[i % wrong.length];
+      if (board.standAt) {
+        round = { ...round, hopped: value };
+        board.standAt(value);
+      }
+      settle(answer(round, value), value);
+      if (round.misses < 2 || target === 'count') continue;
+      dropDemo();
+      board.standAt?.(problem.answer);
+      endCount();
+    }
+    if (target === 'dialog') leaveHome();
+  }
+
   startRound(0);
-  return {
-    resize: layout,
-    destroy() {
-      clock.stop();
-      sound.stopVoice();
-      document.removeEventListener('visibilitychange', onVisibility);
-    },
-  };
+  if (checkpoint) playUpTo(checkpoint);
+  return { resize: layout, hold, state };
 }

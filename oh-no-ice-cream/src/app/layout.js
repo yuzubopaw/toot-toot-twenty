@@ -18,13 +18,26 @@ function frame(w, h) {
   const btn = small ? 56 : 64;
   const barH = btn + (small ? 12 : 20);
   const y = (barH - btn) / 2;
+  const right = box(w - pad - btn, y, btn, btn);
+  const right2 = box(right.x - GAP - btn, y, btn, btn);
   return {
     w, h, short, small, pad, btn, barH,
     wide: w > h && w >= 560,
     left: box(pad, y, btn, btn),
-    right: box(w - pad - btn, y, btn, btn),
-    right2: box(w - pad - btn * 2 - GAP, y, btn, btn),
+    // The same two corners on every screen.
+    corner: { games: right2, mute: right },
+    /** The free part of the top bar, from the left button to the right pair. */
+    barLeft: pad + btn + GAP,
+    barRight: right2.x - GAP,
   };
+}
+
+/** A strip in the middle of the top bar, moved or narrowed when the buttons need the room. */
+function inBar(f, y, width, height, gap = 0) {
+  const lo = f.barLeft + gap;
+  const hi = f.barRight - gap;
+  const w = Math.min(width, hi - lo);
+  return box(clamp((f.w - w) / 2, lo, hi - w), y, w, height);
 }
 
 function row(count, area, gap) {
@@ -137,14 +150,14 @@ function playWide(f, problem) {
   const dock = box(mid.x, h - pad - ansH, mid.w, ansH);
 
   // On a short screen the sum moves up between the buttons.
-  const ticketsX = f.left.x + f.btn + GAP;
   const tickets = short
-    ? box(ticketsX, f.left.y + 10, 5 * 26, 36)
-    : box(w / 2 - 150, (barH - 50) / 2, 300, 50);
+    ? box(f.barLeft, f.left.y + 10, 5 * 26, 36)
+    : inBar(f, (barH - 50) / 2, 300, 50);
   const sumArea = short
     ? box(tickets.x + tickets.w + GAP, 4, 0, problem.split ? 84 : barH - 8)
     : box(mid.x, barH, mid.w, clamp(h * (problem.split ? 0.19 : 0.15), 84, 190));
-  if (short) sumArea.w = (problem.split ? w - pad - side : f.right.x) - GAP - sumArea.x;
+  // With a split the sum is so tall that it must also keep clear of the sign.
+  if (short) sumArea.w = (problem.split ? Math.min(f.barRight, w - pad - side - GAP) : f.barRight) - sumArea.x;
   const sum = sumBox(problem, sumArea);
   const top = Math.max(barH, sumArea.y + sumArea.h) + (short ? 2 : GAP);
   // Tubs side by side with their ones need the sign's place too; the sum shows the same number.
@@ -189,7 +202,7 @@ function playTall(f, problem) {
   const roomy = between.w > rowH * 1.5;
   const halves = roomy ? row(2, between, GAP) : [null, between];
   return {
-    tickets: box(w / 2 - (f.small ? 90 : 150), f.small ? 14 : (barH - 50) / 2, f.small ? 180 : 300, f.small ? 40 : 50),
+    tickets: f.small ? inBar(f, 14, 180, 40) : inBar(f, (barH - 50) / 2, 300, 50),
     sum: sumBox(problem, box(pad, plan.sumTop, inner, sumH)),
     board: plan.board,
     customer,
@@ -204,18 +217,17 @@ function playTall(f, problem) {
 
 export function playLayout(w, h, problem) {
   const f = frame(w, h);
-  return { home: f.left, mute: f.right, ...(f.wide ? playWide(f, problem) : playTall(f, problem)) };
+  return { home: f.left, ...f.corner, ...(f.wide ? playWide(f, problem) : playTall(f, problem)) };
 }
 
 /* ---------- other screens ---------- */
 
 export function titleLayout(w, h) {
   const f = frame(w, h);
-  const chrome = { gate: f.left, mute: f.right2, settings: f.right };
+  const chrome = { settings: f.left, ...f.corner };
   const { pad, barH } = f;
   const floor = h - pad;
   if (f.short) {
-    const wordX = f.left.x + f.btn + GAP;
     const parts = [0.8, 0.95, 1.05, 0.95];
     const total = parts.reduce((a, b) => a + b, 0);
     const room = w - pad * 2 - GAP * 3;
@@ -227,7 +239,7 @@ export function titleLayout(w, h) {
     });
     return {
       ...chrome,
-      word: box(wordX, 4, f.right2.x - GAP - wordX, barH - 8),
+      word: box(f.barLeft, 4, f.barRight - f.barLeft, barH - 8),
       bunny: stand(bunny, 280 / 320),
       cart: stand(cart, 520 / 560),
       play: box(play.x, barH + (floor - barH) * 0.2, play.w, (floor - barH) * 0.6),
@@ -261,11 +273,14 @@ export function mapLayout(w, h, cardCount) {
   const { pad, barH } = f;
   const gap = f.small ? 8 : 20;
   // On a wide screen the badges go between the corner buttons, to leave room for the cards.
-  const lineX = f.wide ? f.left.x + f.btn + pad : pad;
-  const lineW = w - lineX * 2;
+  const lineW = f.wide ? f.barRight - f.barLeft - (pad - GAP) * 2 : w - pad * 2;
   const badgeW = Math.min((lineW - gap * 3) / 4, f.short ? 88 : f.wide ? 126 : 210);
   const badgeH = badgeW * 0.7;
-  const badges = row(4, box((w - badgeW * 4 - gap * 3) / 2, f.short ? (barH - badgeH) / 2 : f.wide ? 12 : barH, badgeW * 4 + gap * 3, badgeH), gap);
+  const lineLength = badgeW * 4 + gap * 3;
+  const line = f.wide
+    ? inBar(f, f.short ? (barH - badgeH) / 2 : 12, lineLength, badgeH, pad - GAP)
+    : box((w - lineLength) / 2, barH, lineLength, badgeH);
+  const badges = row(4, line, gap);
   const top = Math.max(barH, badges[0].y + badgeH) + (f.short ? 4 : gap);
   const area = box(pad, top, w - pad * 2, h - pad - top);
   // Stamps go under the picture, or beside it when that leaves a bigger picture.
@@ -290,7 +305,7 @@ export function mapLayout(w, h, cardCount) {
   const y0 = area.y + (area.h - rows * cardH - (rows - 1) * gap) / 2;
   return {
     home: f.left,
-    mute: f.right,
+    ...f.corner,
     badges,
     cards: Array.from({ length: cardCount }, (_, i) => box(
       x0 + (i % cols) * (cardW + gap),
@@ -317,5 +332,5 @@ export function paradeLayout(w, h) {
     const [cell] = row(cols, box(crowd.x, crowd.y + Math.floor(i / cols) * (rowH + GAP), crowd.w, rowH), GAP);
     return stand(box(crowd.x + (i % cols) * (cell.w + GAP), cell.y, cell.w, cell.h), 280 / 320);
   });
-  return { home: f.left, mute: f.right, stars, people, next };
+  return { home: f.left, ...f.corner, stars, people, next };
 }

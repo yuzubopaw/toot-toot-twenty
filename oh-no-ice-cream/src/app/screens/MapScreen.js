@@ -1,21 +1,23 @@
 import { chooseLevel, invitedLevel } from '../../../../shared/levels.js';
 import { MAX_LEVEL, MODE_INFO, MODES_BY_LEVEL } from '../../game/modes.js';
-import { chromeButton, muteButton } from '../../ui/buttons.js';
-import { el, picture, place, replay } from '../../ui/dom.js';
+import { chromeButton, gamesButton, muteButton } from '../../ui/buttons.js';
+import { el, mark, picture, place, replay } from '../../ui/dom.js';
 import { HOUSE, STAR, STAR_EMPTY } from '../../ui/icons.js';
 import { onActivate } from '../input/pointer.js';
 import { mapLayout } from '../layout.js';
 
 /** The boardwalk: star badges choose the level, picture cards start a visit. */
 export function renderMapScreen(root, ctx) {
-  const home = chromeButton(HOUSE, 'Home', () => ctx.go('title'));
+  const home = chromeButton(HOUSE, 'Home', 'home', () => ctx.go('title'));
+  const games = gamesButton();
   const mute = muteButton(ctx);
   const badges = Array.from({ length: MAX_LEVEL }, (_, i) => levelBadge(i + 1));
   let cards = [];
-  root.append(home, mute, ...badges);
+  root.append(...[home, games, mute, ...badges].filter(Boolean));
 
   function levelBadge(level) {
     const btn = el('badge', { tag: 'button', label: `Level ${level}`, kids: [picture(`badge-level-${level}`), picture('sparkles', 'badge-sparkle')] });
+    mark(btn, 'chrome', `stars-${level}`);
     btn.dataset.level = String(level);
     onActivate(btn, () => {
       ctx.save.levels = chooseLevel(ctx.save.levels, level);
@@ -29,6 +31,7 @@ export function renderMapScreen(root, ctx) {
 
   function modeCard(mode, level) {
     const btn = el('card', { tag: 'button', label: MODE_INFO[mode].name, kids: [picture(`card-${MODE_INFO[mode].card}`)] });
+    mark(btn, 'card', `card-${mode}`);
     btn.dataset.mode = mode;
     const earned = ctx.save.progress.modeStars[level][mode] || 0;
     const stamps = el('stamps');
@@ -59,6 +62,7 @@ export function renderMapScreen(root, ctx) {
     const { w, h } = ctx.size();
     const layout = mapLayout(w, h, cards.length);
     place(home, layout.home);
+    place(games, layout.games);
     place(mute, layout.mute);
     badges.forEach((badge, i) => place(badge, layout.badges[i]));
     cards.forEach((card, i) => {

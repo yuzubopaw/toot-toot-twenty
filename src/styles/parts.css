@@ -51,6 +51,11 @@
   flex: none;
 }
 
+.chrome-end {
+  display: flex;
+  gap: var(--gap);
+}
+
 .spacer {
   flex: 1;
 }
@@ -212,7 +217,7 @@
 .equation {
   --chars: calc(var(--digits) + 2.6);
   --size: min(calc(var(--sum) * 0.7), calc((var(--app-width) - var(--taken)) / (var(--chars) * 0.62 + 1.9)));
-  --taken: calc(var(--edge) * 2 + var(--chrome) * 2 + var(--gap) * 2 + 56px);
+  --taken: calc(var(--edge) * 2 + var(--chrome) * 3 + var(--gap) * 3 + 56px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -683,6 +688,8 @@
 .leave-choice.is-stay {
   width: min(48vw, 360px);
   height: min(46vh, 240px);
+  /* A row of a fixed size, so that the train cannot make it taller. */
+  grid-template-rows: 100%;
   background: linear-gradient(#8fe08f, var(--green));
 }
 
@@ -700,7 +707,7 @@
   height: 34%;
 }
 
-.leave-choice.is-home {
+.leave-choice.is-leave {
   width: min(24vw, 150px);
   height: min(24vw, 150px);
   min-width: 88px;
@@ -708,7 +715,7 @@
   background: #fff;
 }
 
-.leave-choice.is-home .leave-icon {
+.leave-choice.is-leave .leave-icon {
   width: 70%;
   height: 70%;
 }
