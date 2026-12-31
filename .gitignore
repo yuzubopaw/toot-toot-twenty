@@ -5,3 +5,8 @@ dist
 .vite
 tmp-smoke
 .grok
+state/run.json
+state/measured_assets.json
+state/sharpness_review_sheet.png
+state/gate_shots/
+state/playtest/

@@ -1,0 +1,10 @@
+{
+  "parked_fingerprints": [],
+  "required_cells": [
+    { "cell_id": "chooser_ipad_land", "screen": "chooser", "viewport": "1024x690", "phase": "acting" },
+    { "cell_id": "toot_l1_ipad_land", "screen": "toot_play", "level": 1, "viewport": "1024x690", "phase": "answering" },
+    { "cell_id": "toot_l5_phone_land", "screen": "toot_play", "level": 5, "viewport": "844x340", "phase": "count" },
+    { "cell_id": "bunny_l1_ipad_port", "screen": "bunny_play", "level": 1, "viewport": "820x1106", "phase": "answering" },
+    { "cell_id": "ice_l2_phone_port", "screen": "ice_play", "level": 2, "viewport": "390x664", "phase": "answering" }
+  ]
+}

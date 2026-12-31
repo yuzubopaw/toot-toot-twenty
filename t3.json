@@ -1,0 +1,29 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "local",
+  "scripts": [
+    {
+      "id": "mathgames-play",
+      "name": "Build & Play on LAN / iPad",
+      "icon": "play",
+      "command": "sh ./play.sh",
+      "async": true,
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "mathgames-sim-gate",
+      "name": "G2 Sim, Lint & Unit Gate",
+      "icon": "test",
+      "command": "bash ../.workflow/gates/sim_gate.sh .",
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "mathgames-sync",
+      "name": "Settle Sync & Bundle Backup",
+      "icon": "build",
+      "command": "bash /Users/kkwong/000000-math-workflow/.workflow/scripts/projects_autosync.sh sync",
+      "runOnWorktreeCreate": false,
+      "runOnSettle": true
+    }
+  ]
+}
