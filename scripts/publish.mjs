@@ -101,7 +101,7 @@ async function extractEntryScript(htmlPath) {
 
 async function verifyLiveDeployment() {
   const checks = [
-    { url: `${LIVE_BASE_URL}/`, needle: 'Toot-Toot' },
+    { url: `${LIVE_BASE_URL}/`, needle: "Yuzubo's Math World" },
     {
       url: `${LIVE_BASE_URL}/ttt/`,
       needle: await extractEntryScript(path.join(distDir, 'ttt/index.html')),

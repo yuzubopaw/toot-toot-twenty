@@ -10,7 +10,7 @@
   3. **Oh-No Ice Cream** (`oh-no-ice-cream/`, built to `dist/oic/`): **Taking away (`−`)** (`★` within 5, `★★` within 10, `★★★` within 20, `★★★★` within 100). Save key: `ohNoIceCream.v1`.
   4. **Bake-Bake Bear** (`bake-bake-bear/`, built to `dist/bbb/`): **Multiplying (`×`)** (`★` small groups & doubles `1–5 × 1–2` and `2×3, 3×2` with products `<= 10` — deliberate `G0`-approved multiplication override above 5, paired with countable cupcake dot icons on every answer button; `★★` `2..5 × 2..5` up to `25`; `★★★` up to `50`; `★★★★` up to `100` with structured 5-grouped arrays and `a × 10` ten-cupcake boxes, minimum rendered cupcake `>= 22px` across all 5 viewports). Save key: `bakeBakeBear.v1`.
   5. **Suite Chooser**: `site/index.html` + `site/gate.css` + external `site/gate.js` (Test Bridge, CSP-compliant) built into `dist/` via `scripts/build-site.mjs`:
-     - Short header pill `"Sunny Maths!"` so `390px` portrait never clips.
+     - Header pill `"Yuzubo's Math World"` sized so `390px` portrait never clips.
      - Operator badge (`+`, `123`, `−`, `×`) placed as a corner badge inside `.gate-art` so `.gate-name` shows only `"Toot-Toot"`, `"Jump-Jump"`, `"Oh-No!"`, `"Bake-Bake"` without horizontal clipping on `1024x690`, `844x340`, or `390x664`.
      - **4-across** row on landscape (`1280x800`, `1024x690`, `844x340`) and **2×2 grid** on portrait (`820x1106`, `390x664`), with `[data-hit-role="card"]` and `[data-hit-id]` on all 4 `<a>` cards.
 

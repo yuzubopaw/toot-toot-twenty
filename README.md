@@ -1,4 +1,4 @@
-# Sunny Maths!
+# Yuzubo's Math World
 
 One page, four maths games for children aged 3 to 7: Toot-Toot, Jump-Jump, Oh-No and Bake-Bake. A child taps a picture to choose.
 

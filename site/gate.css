@@ -43,15 +43,17 @@ body {
 .gate-title {
   flex: 0 0 auto;
   align-self: center;
-  margin: calc(12px + env(safe-area-inset-top)) 16px 0;
+  max-width: calc(100% - 24px);
+  margin: calc(12px + env(safe-area-inset-top)) 12px 0;
   padding: 8px 22px;
   border: 4px solid #1a1a1a;
   border-radius: 999px;
   background: #fff8e7;
-  font-size: clamp(26px, 3.2vw, 40px);
+  font-size: clamp(20px, 4.8vw, 40px);
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
+  white-space: nowrap;
 }
 
 /* Four across when the screen is wide; two by two when it is tall. */
