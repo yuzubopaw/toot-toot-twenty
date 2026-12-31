@@ -1,106 +1,83 @@
-import { renderMuteButton } from '../../ui/MuteButton.js';
-import { renderHomeButton } from '../../ui/HomeButton.js';
-import { renderGateButton } from '../../ui/GateButton.js';
+import { chooseLevel, invitedLevel } from '../../../shared/levels.js';
+import { starLine } from '../../game/lines.js';
+import { MAX_LEVEL, stationsFor } from '../../game/stations.js';
+import { STOPS } from '../../game/visit.js';
+import { gamesButton, iconButton, muteButton } from '../../ui/buttons.js';
+import { art, h } from '../../ui/dom.js';
+import { createJourney } from '../../ui/Journey.js';
 import { bundleParentHref } from '../gate.js';
 import { onActivate } from '../input/pointer.js';
-import { renderJourney } from '../../ui/Journey.js';
-import { sceneryMarkup } from '../../ui/Scenery.js';
-import { MODE_STATIONS } from '../../game/ops/contract.js';
+import { createTimers } from '../timers.js';
 
-const ADD_LINE = [
-  { id: 1, name: 'Garden Siding', emoji: '🌷' },
-  { id: 2, name: 'Meadow Track', emoji: '🌼' },
-  { id: 3, name: 'River Bridge', emoji: '🌉' },
-  { id: 4, name: 'Ten Town', emoji: '🔟' },
-  { id: 5, name: 'Summit Line', emoji: '⛰️' },
-  { id: 6, name: 'Sunny Express', emoji: '☀️' },
-];
+/** Stars choose how hard, cards choose the game. Nothing is locked. */
+export function renderMapScreen(screen, ctx) {
+  const timers = createTimers();
+  const badges = h('div', 'badges');
+  const cards = h('div', 'cards');
 
-/** Garden Siding, Tally Track, Date Depot — open on a fresh save, first on the map. */
-export const STARTER_ROUTE_IDS = [1, 12, 13];
-
-const STARTER_SET = new Set(STARTER_ROUTE_IDS);
-
-export const STATIONS = [
-  ADD_LINE[0],
-  MODE_STATIONS.find((s) => s.id === 12),
-  MODE_STATIONS.find((s) => s.id === 13),
-  ...ADD_LINE.slice(1),
-  ...MODE_STATIONS.filter((s) => !STARTER_SET.has(s.id)),
-];
-
-export function stationLocked(st, mastery) {
-  if (mastery.adultUnlockedAll) return false;
-  if (STARTER_SET.has(st.id)) return false;
-  const highest = mastery.highestRouteUnlocked || 1;
-  return st.id > highest;
-}
-
-function renderStation(st, mastery, recommended, onPick) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  const locked = stationLocked(st, mastery);
-  btn.className = `station${locked ? ' is-locked' : ''}${st.id === recommended ? ' is-recommended' : ''}`;
-  btn.innerHTML = `<span style="font-size:36px">${locked ? '🔒' : st.emoji}</span><span>${st.name}</span>`;
-  btn.disabled = locked;
-  btn.setAttribute('aria-label', locked ? `${st.name} locked` : st.name);
-  if (!locked) onActivate(btn, () => onPick(st));
-  return btn;
-}
-
-export function renderMapScreen(root, ctx) {
-  root.innerHTML = '';
-  const screen = document.createElement('div');
-  screen.className = 'screen';
-  screen.innerHTML = sceneryMarkup({ sun: false });
-
-  const chrome = document.createElement('div');
-  chrome.className = 'chrome';
-  chrome.appendChild(
-    renderMuteButton({
-      muted: ctx.save.settings.muted,
-      onToggle: () => ctx.toggleMute(),
-    }),
-  );
-  const title = document.createElement('div');
-  title.className = 'hint-line';
-  title.textContent = 'Pick a station';
-  chrome.appendChild(title);
-  const end = document.createElement('div');
-  end.className = 'chrome-end';
-  const gateHref = bundleParentHref(location.pathname);
-  if (gateHref) end.appendChild(renderGateButton(gateHref));
-  end.appendChild(
-    renderHomeButton({
-      onGoHome: () => ctx.show('title'),
-    }),
-  );
-  const gear = document.createElement('button');
-  gear.className = 'chrome-btn';
-  gear.setAttribute('aria-label', 'Settings');
-  gear.textContent = '⚙️';
-  onActivate(gear, () => ctx.show('settings', { from: 'map' }));
-  end.appendChild(gear);
-  chrome.appendChild(end);
-
-  const highest = ctx.save.mastery.highestRouteUnlocked || 1;
-  const recommended = highest;
-  const grid = document.createElement('div');
-  grid.className = 'map-grid';
-  const pick = (st) => {
-    ctx.audio.playSfx('whoosh-enter');
-    ctx.show('trip', { routeId: st.id });
-  };
-  const starters = document.createElement('div');
-  starters.className = 'map-starters';
-  for (const st of STATIONS.slice(0, 3)) {
-    starters.appendChild(renderStation(st, ctx.save.mastery, recommended, pick));
-  }
-  grid.appendChild(starters);
-  for (const st of STATIONS.slice(3)) {
-    grid.appendChild(renderStation(st, ctx.save.mastery, recommended, pick));
+  function sayLater(text) {
+    timers.clearAll();
+    timers.later(350, () => ctx.sound.say(text));
   }
 
-  screen.append(chrome, grid, renderJourney({ progress: 0 }));
-  root.appendChild(screen);
+  function drawBadges() {
+    const { current } = ctx.save.levels;
+    const invited = invitedLevel(ctx.save.levels, MAX_LEVEL);
+    badges.replaceChildren(
+      ...Array.from({ length: MAX_LEVEL }, (_, i) => {
+        const level = i + 1;
+        const btn = h('button', 'badge', art(`badge-stars-${level}`), level === invited && art('fx-sparkle', 'badge-sparkle'));
+        btn.type = 'button';
+        btn.dataset.level = String(level);
+        btn.classList.toggle('is-chosen', level === current);
+        btn.classList.toggle('is-invited', level === invited);
+        btn.setAttribute('aria-label', starLine(level));
+        btn.setAttribute('aria-pressed', String(level === current));
+        onActivate(btn, () => {
+          ctx.save.levels = chooseLevel(ctx.save.levels, level);
+          ctx.persist();
+          ctx.sound.play('sparkle');
+          sayLater(starLine(level));
+          drawBadges();
+          drawCards();
+        });
+        return btn;
+      }),
+    );
+  }
+
+  function drawCards() {
+    const level = ctx.save.levels.current;
+    const stations = stationsFor(level);
+    cards.dataset.count = String(stations.length);
+    cards.replaceChildren(
+      ...stations.map((station) => {
+        const btn = h('button', 'card', art(station.art.replace('.webp', ''), 'card-art'), h('span', 'card-sums', ...station.examples.map((sum) => h('span', 'card-sum', sum))));
+        btn.type = 'button';
+        btn.dataset.station = station.id;
+        btn.setAttribute('aria-label', station.say);
+        onActivate(btn, () => {
+          ctx.sound.play('toot');
+          ctx.show('trip', { level, station: station.id });
+        });
+        return btn;
+      }),
+    );
+  }
+
+  const chrome = h(
+    'div',
+    'chrome',
+    muteButton(ctx),
+    h('span', 'spacer'),
+    gamesButton(bundleParentHref(location.pathname)),
+    iconButton({ icon: 'home', label: 'Home', onTap: () => ctx.show('title') }),
+    iconButton({ icon: 'gear', label: 'Settings', onTap: () => ctx.show('settings', { back: 'map' }) }),
+  );
+
+  drawBadges();
+  drawCards();
+  screen.append(chrome, badges, cards, createJourney({ stops: STOPS }).el);
+  sayLater(invitedLevel(ctx.save.levels, MAX_LEVEL) ? 'New stars! All aboard!' : 'All aboard!');
+  return () => timers.stop();
 }

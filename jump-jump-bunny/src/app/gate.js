@@ -1,4 +1,4 @@
-/** Parent chooser when this game is served from /ttt/ or /jjb/. */
-export function bundleParentHref(pathname = '') {
-  return /\/(ttt|jjb)(\/|$)/.test(pathname) ? '../' : null;
+/** Link back to the game chooser when this game is served from its /jjb/ folder. */
+export function chooserHref(pathname = '') {
+  return /\/jjb(\/|$)/.test(pathname) ? '../' : null;
 }

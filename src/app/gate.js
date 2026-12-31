@@ -1,4 +1,4 @@
-/** Parent chooser when this game is served from /ttt/ or /jjb/. */
+/** The chooser page when this game is served from its /ttt/ folder, else null. */
 export function bundleParentHref(pathname = '') {
-  return /\/(ttt|jjb)(\/|$)/.test(pathname) ? '../' : null;
+  return /\/ttt(\/|$)/.test(pathname) ? '../' : null;
 }

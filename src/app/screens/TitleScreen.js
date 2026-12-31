@@ -1,68 +1,40 @@
-import { renderMuteButton } from '../../ui/MuteButton.js';
-import { renderGateButton } from '../../ui/GateButton.js';
-import { bundleParentHref } from '../gate.js';
 import { onActivate } from '../input/pointer.js';
-import { renderJourney } from '../../ui/Journey.js';
-import { sceneryMarkup } from '../../ui/Scenery.js';
-import { renderTrainImg } from '../../ui/Sprite.js';
+import { bundleParentHref } from '../gate.js';
+import { gamesButton, iconButton, muteButton } from '../../ui/buttons.js';
+import { art, h } from '../../ui/dom.js';
+import { ICONS } from '../../ui/icons.js';
 
-export function renderTitleScreen(root, ctx) {
-  root.innerHTML = '';
-  const screen = document.createElement('div');
-  screen.className = 'screen';
-  screen.innerHTML = sceneryMarkup();
-  const chrome = document.createElement('div');
-  chrome.className = 'chrome';
-  chrome.appendChild(
-    renderMuteButton({
-      muted: ctx.save.settings.muted,
-      onToggle: () => ctx.toggleMute(),
-    }),
+/** One thing to do: tap the big train. */
+export function renderTitleScreen(screen, ctx) {
+  const chrome = h(
+    'div',
+    'chrome',
+    muteButton(ctx),
+    iconButton({ icon: 'shed', label: 'Engine shed', onTap: () => ctx.show('shed') }),
+    h('span', 'spacer'),
+    gamesButton(bundleParentHref(location.pathname)),
+    iconButton({ icon: 'gear', label: 'Settings', onTap: () => ctx.show('settings') }),
   );
-  const spacer = document.createElement('div');
-  chrome.appendChild(spacer);
-  const gateHref = bundleParentHref(location.pathname);
-  if (gateHref) chrome.appendChild(renderGateButton(gateHref));
-  const gear = document.createElement('button');
-  gear.className = 'chrome-btn';
-  gear.setAttribute('aria-label', 'Settings');
-  gear.textContent = '⚙️';
-  onActivate(gear, () => ctx.show('settings', { from: 'title' }));
-  chrome.appendChild(gear);
 
-  const main = document.createElement('div');
-  main.className = 'title-main';
-  const h1 = document.createElement('h1');
-  h1.className = 'wordmark';
-  h1.textContent = 'Toot-Toot Twenty';
-  const play = document.createElement('button');
+  const title = h('h1', 'wordmark', h('span', 'word-a', 'Toot-Toot'), ' ', h('span', 'word-b', 'Express'));
+
+  const riders = h('span', 'wagon-riders', art('animal-duck'), art('animal-bunny'), art('animal-fox'), art('animal-frog'));
+  const train = h(
+    'span',
+    'hero-train',
+    h('span', 'hero-coach', art('coach-ten-b')),
+    h('span', 'wagon', art('flatbed-carrier'), riders),
+    h('span', 'engine', art('fx-steam', 'steam'), art('engine-right')),
+  );
+  const go = h('span', 'play-badge');
+  go.innerHTML = ICONS.play;
+  const play = h('button', 'title-play', train, h('span', 'rails'), go);
   play.type = 'button';
-  play.className = 'play-engine';
   play.setAttribute('aria-label', 'Tap to play');
-  play.appendChild(renderTrainImg('train-art'));
-  const label = document.createElement('span');
-  label.className = 'play-label';
-  label.textContent = 'Tap to play';
-  play.appendChild(label);
   onActivate(play, () => {
-    ctx.audio.unlock().catch(() => {});
-    ctx.audio.playSfx('toot-long');
+    ctx.sound.play('toot');
     ctx.show('map');
   });
-  const hint = document.createElement('div');
-  hint.className = 'hint-line';
-  hint.append('Sunny Station');
-  const modes = document.createElement('span');
-  modes.className = 'title-modes';
-  modes.textContent = 'Add • Count • Order';
-  hint.appendChild(modes);
-  const shed = document.createElement('button');
-  shed.className = 'chrome-btn';
-  shed.setAttribute('aria-label', 'Engine Shed');
-  shed.textContent = '🏠';
-  onActivate(shed, () => ctx.show('shed'));
-  main.append(h1, play, hint, shed);
 
-  screen.append(chrome, main, renderJourney({ progress: 0 }));
-  root.appendChild(screen);
+  screen.append(chrome, title, play);
 }

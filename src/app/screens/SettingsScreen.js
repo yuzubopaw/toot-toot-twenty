@@ -1,163 +1,109 @@
-import { persist, resetAll, unlockAllRoutes } from '../storage/save.js';
+import { AGE_BY_LEVEL, chooseLevel } from '../../../shared/levels.js';
+import { MAX_LEVEL } from '../../game/stations.js';
+import { iconButton, showMuted } from '../../ui/buttons.js';
+import { art, h } from '../../ui/dom.js';
 import { onActivate } from '../input/pointer.js';
-import { sceneryMarkup } from '../../ui/Scenery.js';
-import { renderHomeButton } from '../../ui/HomeButton.js';
+import { resetAll } from '../storage/save.js';
+import { createTimers } from '../timers.js';
 
-export const HOLD_SUN_MS = 3000;
+export const HOLD_MS = 3000;
+const SUMS_TO = { 1: 5, 2: 10, 3: 20, 4: 100, 5: 500 };
+const MOTION = {
+  auto: { next: 'on', text: 'Movement: same as this device' },
+  on: { next: 'off', text: 'Movement: calm' },
+  off: { next: 'auto', text: 'Movement: full' },
+};
 
-export function holdSunReady(downAt, upAt, ms = HOLD_SUN_MS) {
-  return Boolean(downAt) && upAt - downAt >= ms;
+function row(className, onTap, ...children) {
+  const btn = h('button', `setting ${className}`, ...children);
+  btn.type = 'button';
+  onActivate(btn, onTap);
+  return btn;
 }
 
-export function renderSettingsScreen(root, ctx) {
-  root.innerHTML = '';
-  const screen = document.createElement('div');
-  screen.className = 'screen';
-  screen.innerHTML = sceneryMarkup({ flowers: false });
+/** For grown-ups. Levels with ages and the reset are behind a three-second hold. */
+export function renderSettingsScreen(screen, ctx, { back = 'title' }) {
+  const timers = createTimers();
+  const { settings } = ctx.save;
+  const panel = h('div', 'settings-panel');
 
-  const chrome = document.createElement('div');
-  chrome.className = 'chrome';
-  const spacer = document.createElement('div');
-  chrome.appendChild(spacer);
-  const end = document.createElement('div');
-  end.className = 'chrome-end';
-  end.appendChild(
-    renderHomeButton({
-      onGoHome: () => ctx.show('title'),
-    }),
-  );
-  const close = document.createElement('button');
-  close.className = 'chrome-btn';
-  close.setAttribute('aria-label', 'Close');
-  close.textContent = '✓';
-  onActivate(close, () => ctx.close());
-  end.appendChild(close);
-  chrome.appendChild(end);
+  function drawBasics() {
+    const speaker = h('span', 'setting-icon');
+    showMuted(speaker, settings.muted);
+    speaker.removeAttribute('aria-label');
+    panel.replaceChildren(
+      row('', () => {
+        ctx.toggleMute();
+        drawBasics();
+      }, speaker, h('span', '', settings.muted ? 'Sound: off' : 'Sound: on')),
+      row('', () => {
+        settings.voice = !settings.voice;
+        ctx.persist();
+        if (!settings.voice) ctx.sound.stopVoice();
+        drawBasics();
+      }, h('span', '', settings.voice ? 'Voice: on' : 'Voice: off')),
+      row('', () => {
+        settings.motion = (MOTION[settings.motion] || MOTION.auto).next;
+        ctx.persist();
+        ctx.applyMotion();
+        drawBasics();
+      }, h('span', '', (MOTION[settings.motion] || MOTION.auto).text)),
+      holdButton(),
+    );
+  }
 
-  const list = document.createElement('div');
-  list.className = 'settings-list';
-
-  function row(label, value, onClick) {
-    const btn = document.createElement('button');
+  function holdButton() {
+    const btn = h('button', 'hold', h('span', 'hold-ring'), h('span', 'hold-text', 'Grown-ups: hold for 3 seconds'));
     btn.type = 'button';
-    btn.className = 'toggle-row';
-    btn.innerHTML = `<span>${label}</span><span>${value}</span>`;
-    onActivate(btn, onClick);
+    btn.setAttribute('aria-label', 'Grown-ups: hold for 3 seconds');
+    const release = () => {
+      btn.classList.remove('is-holding');
+      timers.clearAll();
+    };
+    btn.addEventListener('pointerdown', () => {
+      btn.classList.add('is-holding');
+      timers.later(HOLD_MS, drawGrownUps);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(type, release);
+    btn.addEventListener('contextmenu', (event) => event.preventDefault());
     return btn;
   }
 
-  const s = ctx.save.settings;
-  list.appendChild(
-    row(s.muted ? 'Sound off' : 'Sound on', s.muted ? '🔇' : '🔊', () => ctx.toggleMute()),
-  );
-  list.appendChild(
-    row(s.voice ? 'Numbers speak' : 'Numbers quiet', s.voice ? '🗣️' : '🤫', () => {
-      s.voice = !s.voice;
-      persist(ctx.save);
-      ctx.render();
-    }),
-  );
-  const motionLabel = s.motion === 'auto' ? 'Motion: auto' : s.motion === 'on' ? 'Motion: calm' : 'Motion: full';
-  list.appendChild(
-    row(motionLabel, '🎬', () => {
-      s.motion = s.motion === 'auto' ? 'on' : s.motion === 'on' ? 'off' : 'auto';
-      persist(ctx.save);
-      ctx.render();
-    }),
-  );
-
-  const sun = document.createElement('button');
-  sun.type = 'button';
-  sun.className = 'sun-hold';
-  sun.setAttribute('aria-label', 'Adult options');
-  sun.innerHTML = `<span class="ring"></span>`;
-  let holdTimer = 0;
-  let holdPointer = 0;
-  let downAt = 0;
-
-  function stopHold() {
-    sun.classList.remove('is-holding');
-    if (holdTimer) {
-      window.clearTimeout(holdTimer);
-      holdTimer = 0;
-    }
+  function drawGrownUps() {
+    const { current } = ctx.save.levels;
+    const levels = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).map((level) => {
+      const btn = row(
+        `is-level${level === current ? ' is-chosen' : ''}`,
+        () => {
+          ctx.save.levels = chooseLevel(ctx.save.levels, level);
+          ctx.persist();
+          drawGrownUps();
+        },
+        art(`badge-stars-${level}`),
+        h('span', '', `Age ${AGE_BY_LEVEL[level]}: sums to ${SUMS_TO[level]}`),
+      );
+      btn.dataset.level = String(level);
+      return btn;
+    });
+    let sure = false;
+    const words = h('span', '', 'Start again from the beginning');
+    const reset = row('is-reset', () => {
+      if (!sure) {
+        sure = true;
+        words.textContent = 'Tap again to erase all prizes and stars';
+        return;
+      }
+      resetAll(ctx.save);
+      ctx.persist();
+      drawGrownUps();
+    }, words);
+    panel.replaceChildren(...levels, reset);
   }
 
-  sun.addEventListener('pointerdown', (e) => {
-    if (e.button != null && e.button !== 0) return;
-    e.preventDefault();
-    try {
-      sun.setPointerCapture(e.pointerId);
-    } catch {
-      /* jsdom / older Safari */
-    }
-    holdPointer = e.pointerId;
-    downAt = Date.now();
-    stopHold();
-    sun.classList.add('is-holding');
-    holdTimer = window.setTimeout(() => {
-      holdTimer = 0;
-    }, HOLD_SUN_MS);
-  });
-  sun.addEventListener('pointerup', () => {
-    const ready = holdSunReady(downAt, Date.now());
-    downAt = 0;
-    stopHold();
-    try {
-      if (holdPointer) sun.releasePointerCapture(holdPointer);
-    } catch {
-      /* already released */
-    }
-    holdPointer = 0;
-    if (ready) showAdult();
-  });
-  sun.addEventListener('pointercancel', () => {
-    downAt = 0;
-    holdPointer = 0;
-    stopHold();
-  });
-  sun.addEventListener('pointerleave', () => {
-    if (holdPointer && typeof sun.hasPointerCapture === 'function' && sun.hasPointerCapture(holdPointer)) {
-      return;
-    }
-    downAt = 0;
-    stopHold();
-  });
-  sun.addEventListener('contextmenu', (e) => e.preventDefault());
-  list.appendChild(sun);
-
-  function showAdult() {
-    const overlay = document.createElement('div');
-    overlay.className = 'overlay';
-    overlay.innerHTML = `<div class="card">
-      <div>Grown-ups</div>
-    </div>`;
-    const card = overlay.querySelector('.card');
-    const unlock = document.createElement('button');
-    unlock.className = 'big-btn';
-    unlock.textContent = '🔓 Unlock all stations';
-    onActivate(unlock, () => {
-      unlockAllRoutes(ctx.save);
-      persist(ctx.save);
-      overlay.remove();
-    });
-    const reset = document.createElement('button');
-    reset.className = 'big-btn amber';
-    reset.textContent = '🧹 Reset station';
-    onActivate(reset, () => {
-      resetAll(ctx.save, true);
-      persist(ctx.save);
-      overlay.remove();
-      ctx.render();
-    });
-    const back = document.createElement('button');
-    back.className = 'big-btn green';
-    back.textContent = 'Keep playing';
-    onActivate(back, () => overlay.remove());
-    card.append(unlock, reset, back);
-    screen.appendChild(overlay);
-  }
-
-  screen.append(chrome, list);
-  root.appendChild(screen);
+  drawBasics();
+  screen.append(
+    h('div', 'chrome', h('span', 'spacer'), iconButton({ icon: 'done', label: 'Done', onTap: () => ctx.show(back) })),
+    panel,
+  );
+  return () => timers.stop();
 }

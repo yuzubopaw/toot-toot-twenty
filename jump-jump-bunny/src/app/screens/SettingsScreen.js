@@ -1,129 +1,91 @@
-import { onActivate, onHold } from '../input/pointer.js';
+import { AGE_BY_LEVEL, chooseLevel } from '../../../../shared/levels.js';
+import { MAX_LEVEL, MAX_NUMBER } from '../../game/problems.js';
+import { levelBadge, muteButton, scenery } from '../../ui/chrome.js';
+import { button, el } from '../../ui/dom.js';
+import { ICONS } from '../../ui/icons.js';
+import { onHold } from '../input/pointer.js';
 import { persist, resetProgress } from '../storage/save.js';
-import { renderMuteButton } from '../../ui/MuteButton.js';
-import { sceneryMarkup } from '../../ui/Scenery.js';
 
+const HOLD_MS = 2000;
+const MOTIONS = [['auto', 'Same as device'], ['full', 'Full'], ['reduce', 'Calm']];
+
+/** For grown-ups: the only screen with words to read. */
 export function renderSettingsScreen(root, ctx) {
-  root.innerHTML = '';
-  const screen = document.createElement('div');
-  screen.className = 'screen';
-  screen.innerHTML = sceneryMarkup();
-  const chrome = document.createElement('div');
-  chrome.className = 'chrome';
-  chrome.appendChild(
-    renderMuteButton({
-      muted: ctx.save.settings.muted,
-      onToggle: () => ctx.toggleMute(),
-    }),
-  );
-  const title = document.createElement('div');
-  title.className = 'hint-line';
-  title.textContent = 'Settings';
-  chrome.appendChild(title);
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'chrome-btn';
-  close.setAttribute('aria-label', 'Close');
-  close.textContent = '✕';
-  onActivate(close, () => ctx.close());
-  chrome.appendChild(close);
+  const { save } = ctx;
+  const screen = el('div', 'screen settings');
+  const chrome = el('div', 'chrome');
+  chrome.append(muteButton(ctx), el('h2', 'settings-title', 'For grown-ups'), button('chrome-btn', 'Close', ICONS.close, () => ctx.closeSettings()));
+  const list = el('div', 'settings-list');
+  screen.append(scenery(), chrome, list);
+  root.appendChild(screen);
 
-  const list = document.createElement('div');
-  list.className = 'settings-list';
+  const row = (title, ...controls) => {
+    const box = el('section', 'settings-row');
+    const group = el('div', 'settings-controls');
+    group.append(...controls);
+    box.append(el('h3', '', title), group);
+    return box;
+  };
 
-  const voice = document.createElement('button');
-  voice.type = 'button';
-  voice.className = 'choice';
-  const voiceOn = ctx.save.settings.voice !== false;
-  voice.textContent = voiceOn ? 'Numbers on' : 'Numbers off';
-  voice.setAttribute('aria-label', voiceOn ? 'Number sounds on' : 'Number sounds off');
-  onActivate(voice, () => {
-    ctx.save.settings.voice = !ctx.save.settings.voice;
-    persist(ctx.save);
-    renderSettingsScreen(root, ctx);
-  });
-
-  const motionRow = document.createElement('div');
-  motionRow.className = 'settings-row';
-  for (const [id, label] of [
-    ['auto', 'Motion auto'],
-    ['reduce', 'Motion calm'],
-    ['full', 'Motion hop'],
-  ]) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'choice';
-    if (ctx.save.settings.motion === id) btn.classList.add('is-reveal');
-    btn.textContent = label;
-    btn.setAttribute('aria-label', label);
-    onActivate(btn, () => {
-      ctx.save.settings.motion = id;
-      persist(ctx.save);
-      renderSettingsScreen(root, ctx);
-    });
-    motionRow.appendChild(btn);
+  function change(update) {
+    update();
+    persist(save);
+    ctx.applyMotion();
+    show();
   }
 
-  const flower = document.createElement('button');
-  flower.type = 'button';
-  flower.className = 'hold-flower';
-  flower.setAttribute('aria-label', 'Grown-ups: hold to reset');
-  onHold(flower, 3000, () => openReset(screen, ctx));
+  function option(text, on, update) {
+    const btn = button('option', text, '', () => change(update));
+    btn.textContent = text;
+    btn.classList.toggle('is-current', on);
+    btn.setAttribute('aria-pressed', String(on));
+    return btn;
+  }
 
-  const note = document.createElement('div');
-  note.className = 'hint-line';
-  note.textContent = 'Hold the flower to reset';
-
-  list.append(voice, motionRow, flower, note);
-  screen.append(chrome, list);
-  root.appendChild(screen);
-}
-
-function openReset(screen, ctx) {
-  if (screen.querySelector('.overlay')) return;
-  const overlay = document.createElement('div');
-  overlay.className = 'overlay';
-  const card = document.createElement('div');
-  card.className = 'card';
-  const yes = document.createElement('button');
-  yes.type = 'button';
-  yes.className = 'confirm-leave';
-  yes.textContent = 'Reset';
-  yes.setAttribute('aria-label', 'Reset progress');
-  const no = document.createElement('button');
-  no.type = 'button';
-  no.className = 'confirm-stay';
-  no.textContent = 'Keep';
-  no.setAttribute('aria-label', 'Keep progress');
-  onActivate(no, () => overlay.remove());
-  onActivate(yes, () => {
-    if (screen.querySelector('[data-reset-confirm]')) return;
-    const ask = document.createElement('div');
-    ask.className = 'overlay';
-    ask.dataset.resetConfirm = '1';
-    const again = document.createElement('div');
-    again.className = 'card';
-    const really = document.createElement('button');
-    really.type = 'button';
-    really.className = 'confirm-leave';
-    really.textContent = 'Reset now';
-    really.setAttribute('aria-label', 'Reset now');
-    const back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'confirm-stay';
-    back.textContent = 'Keep';
-    back.setAttribute('aria-label', 'Keep progress');
-    onActivate(back, () => ask.remove());
-    onActivate(really, () => {
-      resetProgress(ctx.save);
-      persist(ctx.save);
-      ctx.go('title');
+  function show() {
+    const { settings, levels } = save;
+    const levelButtons = Array.from({ length: MAX_LEVEL }, (_, i) => {
+      const level = i + 1;
+      const btn = levelBadge(level, level === levels.current ? 'is-current' : '', () => change(() => {
+        save.levels = chooseLevel(save.levels, level);
+      }));
+      const wrap = el('div', 'settings-level');
+      wrap.append(btn, el('span', '', `About age ${AGE_BY_LEVEL[level]}<br>to ${MAX_NUMBER[level]}`));
+      return wrap;
     });
-    again.append(really, back);
-    ask.appendChild(again);
-    screen.appendChild(ask);
-  });
-  card.append(yes, no);
-  overlay.appendChild(card);
-  screen.appendChild(overlay);
+    const reset = button('option is-reset', 'Hold to start over', '', () => {});
+    reset.textContent = 'Hold 2 seconds to start over';
+    onHold(reset, HOLD_MS, askReset);
+    list.replaceChildren(
+      row('Level', ...levelButtons),
+      row('Voice', option('On', settings.voice, () => { settings.voice = true; }), option('Off', !settings.voice, () => { settings.voice = false; })),
+      row('Movement', ...MOTIONS.map(([id, text]) => option(text, settings.motion === id, () => { settings.motion = id; }))),
+      row('Progress', reset),
+    );
+  }
+
+  function askReset() {
+    screen.inert = true;
+    const overlay = el('div', 'overlay');
+    const card = el('div', 'dialog is-words');
+    const close = () => {
+      overlay.remove();
+      screen.inert = false;
+    };
+    const keep = button('option', 'Keep it', '', close);
+    keep.textContent = 'Keep it';
+    const clear = button('option is-reset', 'Start over', '', () => {
+      close();
+      change(() => resetProgress(save));
+    });
+    clear.textContent = 'Start over';
+    const choices = el('div', 'settings-controls');
+    choices.append(keep, clear);
+    card.append(el('p', '', 'Forget the level and everything practised?'), choices);
+    overlay.appendChild(card);
+    root.appendChild(overlay);
+  }
+
+  show();
+  return {};
 }

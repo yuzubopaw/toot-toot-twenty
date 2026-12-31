@@ -1,0 +1,212 @@
+@font-face {
+  font-family: Fredoka;
+  src: url("../../public/fonts/fredoka.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  --ink: #3b2418;
+  --cream: #fff8ea;
+  --mint: #8eddc4;
+  --mint-deep: #3fae8c;
+  --rose: #f48fb1;
+  --berry: #b23a6a;
+  --gold: #ffcb45;
+  --good: #2f9e6b;
+  --retry: #e6a23a;
+  --outline: 4px solid var(--ink);
+  --drop: 0 5px 0 rgba(59, 36, 24, 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  background: var(--mint);
+  color: var(--ink);
+  font-family: Fredoka, ui-rounded, "Trebuchet MS", sans-serif;
+  font-weight: 600;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+a {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 4px solid var(--berry);
+  outline-offset: 3px;
+}
+
+img {
+  display: block;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.pic,
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.shell {
+  position: fixed;
+  overflow: hidden;
+}
+
+.screen-root {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.screen-root > *,
+.stage > *,
+.board > *,
+.dock > * {
+  position: absolute;
+}
+
+/* ---------- seaside ---------- */
+
+.scenery,
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer {
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: cover;
+}
+
+.sky {
+  background-image: url("../../public/images/v2/bg-sky.webp");
+}
+
+.sea {
+  top: 44%;
+  background-image: url("../../public/images/v2/bg-sea.webp");
+  background-size: auto 320px;
+  background-repeat: repeat-x;
+}
+
+.sand {
+  top: 58%;
+  background-image: url("../../public/images/v2/bg-sand.webp");
+  background-size: max(100%, 900px) 100%;
+}
+
+.planks {
+  top: 70%;
+  background-image: url("../../public/images/v2/bg-planks.webp");
+  background-size: max(100%, 900px) max(100%, 200px);
+}
+
+.awning {
+  bottom: auto;
+  height: 96px;
+  background-image: url("../../public/images/v2/bg-awning.webp");
+  background-size: auto 120px;
+  background-repeat: repeat-x;
+}
+
+@media (max-width: 599px), (max-height: 479px) {
+  .awning {
+    height: 76px;
+    background-size: auto 92px;
+  }
+}
+
+/* ---------- corner buttons ---------- */
+
+.chrome-btn {
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  border: var(--outline);
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow: var(--drop);
+}
+
+.chrome-btn:active {
+  transform: translateY(3px);
+}
+
+/* ---------- shared motion ---------- */
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.88) rotate(8deg);
+  }
+}
+
+.is-arriving {
+  animation: arrive 420ms ease-out;
+}
+
+.is-bobbing,
+.is-flapping {
+  animation: bob 2.4s ease-in-out infinite;
+}
+
+.is-flapping {
+  animation-duration: 1.7s;
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}

@@ -1,45 +1,49 @@
-export function pointFrom(event) {
-  return { x: event.clientX, y: event.clientY };
-}
-
-export function isTap(start, end, max = 24) {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  return Math.hypot(dx, dy) < max;
-}
-
-const SAME_EL_MS = 400;
-const GHOST_CLICK_MS = 400;
+const REPEAT_MS = 400;
+/** A finger may slide this far off a button and still count as a tap on it. */
+const SLIP = 16;
 let swallowClicksUntil = 0;
+let ignoreUntil = 0;
 
-/** Test helper: clear the global ghost-click gate. */
+/** Ignore taps for a moment, so a double tap cannot press the next screen by accident. */
+export function holdTaps(ms) {
+  ignoreUntil = Date.now() + ms;
+}
+
+/** Test helper: forget earlier taps. */
 export function resetActivateGate() {
   swallowClicksUntil = 0;
+  ignoreUntil = 0;
 }
 
-/** Fire once for pointerup or click so iPad and desktop both work. */
+function endedOn(el, event) {
+  if (event.type !== 'pointerup' || !el.getBoundingClientRect) return true;
+  const box = el.getBoundingClientRect();
+  const { clientX: x, clientY: y } = event;
+  return x >= box.left - SLIP && x <= box.right + SLIP && y >= box.top - SLIP && y <= box.bottom + SLIP;
+}
+
+/**
+ * One call per tap, from pointerup (quick on iPad) or click (keyboard, assistive tech).
+ * The finger must go down and up on the same button. The click that follows a pointerup is
+ * dropped, even if a new button is under the finger by then.
+ */
 export function onActivate(el, handler) {
-  let last = 0;
+  let last = -Infinity;
+  let down = false;
+  el.addEventListener('pointerdown', () => {
+    down = true;
+  });
   const go = (event) => {
-    if (event && event.button != null && event.button !== 0) return;
+    if (event.button) return;
+    if (event.type === 'pointerup' && !down) return;
+    down = false;
     const now = Date.now();
-    if (event && event.type === 'click' && now < swallowClicksUntil) return;
-    if (now - last < SAME_EL_MS) return;
+    if (event.type === 'click' && now < swallowClicksUntil) return;
+    if (now < ignoreUntil || now - last < REPEAT_MS || !endedOn(el, event)) return;
     last = now;
-    if (event && event.type === 'pointerup') swallowClicksUntil = now + GHOST_CLICK_MS;
+    if (event.type === 'pointerup') swallowClicksUntil = now + REPEAT_MS;
     handler(event);
   };
   el.addEventListener('pointerup', go);
   el.addEventListener('click', go);
-}
-
-export function desktopCheatsEnabled() {
-  try {
-    return (
-      matchMedia('(pointer: fine)').matches &&
-      (navigator.maxTouchPoints === 0 || navigator.maxTouchPoints == null)
-    );
-  } catch {
-    return false;
-  }
 }

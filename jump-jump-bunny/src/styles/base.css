@@ -1,6 +1,21 @@
+:root {
+  --ink: #3a2030;
+  --cream: #fff7fb;
+  --blush: #ffe3ef;
+  --pink: #ff8fb8;
+  --rose: #f0659a;
+  --berry: #a32056;
+  --gold: #ffd166;
+  --amber: #e6a23a;
+  --green: #35b277;
+  --font: Fredoka, ui-rounded, "Trebuchet MS", sans-serif;
+  --line: 4px solid var(--ink);
+  --raised: inset 0 5px 0 rgba(255, 255, 255, 0.75), inset 0 -8px 0 rgba(163, 32, 86, 0.14), 0 6px 0 rgba(58, 32, 48, 0.3);
+}
+
 @font-face {
   font-family: Fredoka;
-  src: url("../../public/fonts/fredoka.woff2") format("woff2");
+  src: url("/fonts/fredoka.woff2") format("woff2");
   font-weight: 400 600;
   font-display: swap;
 }
@@ -22,71 +37,258 @@ body,
   user-select: none;
   -webkit-touch-callout: none;
   touch-action: manipulation;
-  background: var(--color-sky-deep);
+  background: #ffd9e8;
   font-family: var(--font);
-  color: var(--color-ink);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 button,
-a.chrome-btn {
-  font-family: inherit;
-  color: inherit;
-  cursor: pointer;
+a {
+  margin: 0;
+  padding: 0;
   border: none;
   background: none;
-  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+  color: inherit;
   text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:focus-visible,
-a.chrome-btn:focus-visible {
-  outline: 3px solid var(--color-berry);
+a:focus-visible {
+  outline: 4px solid var(--berry);
   outline-offset: 3px;
+}
+
+img {
+  display: block;
+  pointer-events: none;
+}
+
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .shell {
   position: fixed;
-  top: var(--app-top, 0px);
-  left: var(--app-left, 0px);
-  width: var(--app-width, 100%);
-  height: var(--app-height, 100dvh);
-  padding-top: env(safe-area-inset-top);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
+  top: var(--app-top);
+  left: var(--app-left);
+  width: var(--app-width);
+  height: var(--app-height);
   overflow: hidden;
 }
 
-.caption {
+/* A screen keeps clear of the notch; its scenery does not. */
+.screen {
   position: absolute;
-  left: 50%;
-  top: 84px;
-  transform: translateX(-50%);
-  min-width: 96px;
-  min-height: 96px;
-  padding: 8px 22px;
-  border-radius: 28px;
-  background: var(--color-cream);
-  box-shadow: var(--shadow-soft);
-  border: 5px solid var(--color-ink);
-  font-size: 72px;
-  font-weight: 600;
-  line-height: 1;
-  text-align: center;
-  pointer-events: none;
-  z-index: 40;
-  opacity: 0;
-  color: var(--color-berry);
+  top: env(safe-area-inset-top);
+  right: env(safe-area-inset-right);
+  bottom: env(safe-area-inset-bottom);
+  left: env(safe-area-inset-left);
+  display: flex;
+  flex-direction: column;
 }
 
-.caption.is-on {
-  opacity: 1;
+/* ---------- scenery ---------- */
+
+.scenery {
+  position: absolute;
+  top: calc(-1 * env(safe-area-inset-top));
+  right: calc(-1 * env(safe-area-inset-right));
+  bottom: calc(-1 * env(safe-area-inset-bottom));
+  left: calc(-1 * env(safe-area-inset-left));
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scenery > * {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-repeat: no-repeat;
+}
+
+.scene-sky {
+  top: 0;
+  background-image: url("/images/bg-sky.webp");
+  background-position: 70% 0;
+  background-size: cover;
+}
+
+/* The far hills stand behind the near meadow, whose green runs to the bottom. */
+.scene-far {
+  height: calc(100% - var(--horizon, 34%));
+  background-image: url("/images/bg-hills-far.webp");
+  background-position: 50% 0;
+  background-size: max(100%, calc(var(--app-height) * 1.3)) auto;
+}
+
+.scene-ground {
+  height: calc(86% - var(--horizon, 34%));
+  background-color: #6fbe68;
+  background-image: linear-gradient(#8dd884, #6fbe68 55%, #5fae5c);
+  border-top: 5px solid #35503a;
+  border-radius: 50% 50% 0 0 / 34px 34px 0 0;
+  left: -4%;
+  right: -4%;
+}
+
+.scene-flowers {
+  height: calc(var(--app-height) * 0.2);
+  background-image: url("/images/bg-flowers-fg.webp");
+  background-position: 50% 100%;
+  background-size: max(100%, 760px) auto;
+}
+
+/* ---------- top buttons ---------- */
+
+.chrome {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 0;
+}
+
+.chrome-end {
+  display: flex;
+  gap: 8px;
+}
+
+.chrome-btn {
+  flex: none;
+  display: block;
+  width: 64px;
+  height: 64px;
+  padding: 9px;
+  border: var(--line);
+  border-radius: 22px;
+  background: linear-gradient(#fff, var(--blush));
+  box-shadow: inset 0 -5px 0 rgba(163, 32, 86, 0.12), 0 4px 0 rgba(58, 32, 48, 0.3);
+}
+
+.chrome-btn:active,
+.big-btn:active,
+.choice:active,
+.option:active,
+.dialog-btn:active {
+  transform: translateY(3px);
+}
+
+/* ---------- bunnies ---------- */
+
+.bunny {
+  position: relative;
+  display: block;
+  aspect-ratio: 280 / 380;
+  transform-origin: 50% 93%;
+  pointer-events: none;
+}
+
+.bunny img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Nine poses side by side, each 280 x 380 with the feet on the same line. */
+.hop-sheet {
+  position: absolute;
+  inset: 0;
+  background: url("../assets/bunny-hop.webp") 0 0 / 900% 100% no-repeat;
+}
+
+.hero-shadow {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(58, 32, 48, 0.2);
+}
+
+/* ---------- particles and dialogs ---------- */
+
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-bit {
+  position: absolute;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(58, 32, 48, 0.62);
+}
+
+.dialog {
+  display: flex;
+  gap: 5vmin;
+  padding: 5vmin;
+  border: var(--line);
+  border-width: 5px;
+  border-radius: 40px;
+  background: var(--cream);
+  box-shadow: 0 10px 0 rgba(58, 32, 48, 0.4);
+}
+
+.dialog-btn {
+  position: relative;
+  width: min(38vmin, 230px);
+  height: min(44vmin, 270px);
+  padding: 2vmin;
+  border: var(--line);
+  border-radius: 32px;
+  background: linear-gradient(#fff, var(--blush));
+  box-shadow: var(--raised);
+}
+
+.dialog-btn.is-go {
+  background: linear-gradient(#b8f0cf, #6fd19d);
+}
+
+.dialog-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+span.dialog-art {
+  display: block;
+  padding: 8%;
+}
+
+.dialog-icon {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 42%;
+  padding: 6%;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--rose);
 }
 
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  animation: none !important;
+  transition: none !important;
 }

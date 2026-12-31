@@ -8,29 +8,41 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F7A8C9" />
-    <title>Toot-Toot &amp; Jump-Jump</title>
+    <title>Toot-Toot, Jump-Jump &amp; Oh-No!</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./gate.css" />
   </head>
   <body>
-    <h1 class="gate-title">Toot-Toot &amp; Jump-Jump</h1>
+    <h1 class="gate-title">Toot-Toot, Jump-Jump &amp; Oh-No!</h1>
     <main class="gate">
-      <a class="gate-card gate-ttt" href="./ttt/" aria-label="Toot-Toot Twenty">
-        <span class="gate-art">
-          <img src="./ttt/images/sprites/train.webp" alt="" />
-        </span>
-        <span class="gate-name">Toot-Toot</span>
-      </a>
-      <a class="gate-card gate-jjb" href="./jjb/" aria-label="Jump-Jump Bunny">
+      <a class="gate-card gate-ttt" href="./ttt/" aria-label="Toot-Toot Express, adding">
         <span class="gate-art" aria-hidden="true">
-          <span class="bunny-stage">
-            <span class="spark spark-a"></span>
-            <span class="spark spark-b"></span>
-            <span class="spark spark-c"></span>
-            <span class="bunny-hop"></span>
+          <img class="layer hills" src="./ttt/images/v2/bg-hills-near.webp" alt="" />
+          <span class="rail"></span>
+          <span class="train">
+            <img class="steam" src="./ttt/images/v2/fx-steam.webp" alt="" />
+            <img class="engine" src="./ttt/images/v2/engine-right.webp" alt="" />
           </span>
         </span>
-        <span class="gate-name">Jump-Jump</span>
+        <span class="gate-name"><span class="sign" aria-hidden="true">+</span>Toot-Toot</span>
+      </a>
+      <a class="gate-card gate-jjb" href="./jjb/" aria-label="Jump-Jump Bunny, counting">
+        <span class="gate-art" aria-hidden="true">
+          <img class="layer hills" src="./jjb/images/bg-hills-far.webp" alt="" />
+          <img class="tree" src="./jjb/images/blossom-tree.webp" alt="" />
+          <span class="lawn"></span>
+          <span class="bunny"><span class="bunny-hop"></span></span>
+        </span>
+        <span class="gate-name"><span class="sign sign-wide" aria-hidden="true">123</span>Jump-Jump</span>
+      </a>
+      <a class="gate-card gate-oic" href="./oic/" aria-label="Oh-No Ice Cream, taking away">
+        <span class="gate-art" aria-hidden="true">
+          <img class="layer sea" src="./oic/images/v2/bg-sea.webp" alt="" />
+          <img class="layer near" src="./oic/images/v2/bg-planks.webp" alt="" />
+          <img class="cart" src="./oic/images/v2/cart.webp" alt="" />
+          <img class="gull" src="./oic/images/v2/seagull-catch.webp" alt="" />
+        </span>
+        <span class="gate-name"><span class="sign" aria-hidden="true">&minus;</span>Oh-No!</span>
       </a>
     </main>
   </body>

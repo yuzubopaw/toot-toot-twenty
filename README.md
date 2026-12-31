@@ -1,19 +1,32 @@
-# Toot-Toot & Jump-Jump
+# Toot-Toot, Jump-Jump & Oh-No!
 
-One page, two kindergarten games. A child taps a picture to choose.
+One page, three maths games for children aged 3 to 6. A child taps a picture to choose.
 
-- **Toot-Toot** — addition, counting to 50, and ordering days.
-- **Jump-Jump** — counting from 1 to 10 with hopping bunnies. Pink meadow, for a K1 child.
+| Game | Teaches | Levels |
+| --- | --- | --- |
+| **Toot-Toot Express** | Adding | to 5, 10, 20, 100 and 500 |
+| **Jump-Jump Bunny** | Counting | 1 to 5, 1 to 10, to 30, to 100 |
+| **Oh-No Ice Cream** | Taking away | within 5, 10, 20 and 100 |
+
+Children see the levels as stars: one star is about age 3, four stars about age 6. Adding to 500 is a five-star bonus. No level is locked. After two good visits the next level sparkles.
+
+In every game: a miss gets a gentle retry, then the game counts it out, then it shows the answer for the child to tap. There is no timer, no red X, no advert, no account and no tracking. Progress stays on the device.
 
 ## Play on the web
 
-Open this link on an iPad or any phone/computer (no Mac server needed):
-
 **https://yuzubopaw.github.io/yuzubomath/**
 
-The first page is named Toot-Toot & Jump-Jump. Toot-Toot lives at `ttt/`. Jump-Jump lives at `jjb/`. Each game keeps its own save on the iPad. Older addresses `toot-toot-twenty` and `toot-toot-and-jump-jump` open this same page.
+Toot-Toot is at `ttt/`, Jump-Jump at `jjb/`, Oh-No at `oic/`. Each keeps its own save.
+
+## For grown-ups
+
+- The speaker button turns all sound off.
+- Settings has spoken numbers, calmer movement and reset. The grown-up part opens by pressing and holding.
+- Numbers are spoken with the device's own voice. If it has none, a chime plays and the number is shown.
 
 ## Play on this computer
+
+Needs Node 20 or later.
 
 ```bash
 npm install
@@ -22,55 +35,15 @@ npm run build
 npm run preview
 ```
 
-Open the URL Vite prints (usually `http://localhost:4173`). That page is the chooser.
+Or run `sh play.sh`, which does all of this. Open the address it prints (usually `http://localhost:4173`). For an iPad on the same home Wi-Fi, open the Network address in Safari.
 
-To work on one game alone:
+To work on one game: `npm run dev` (Toot-Toot), `npm run dev:jjb` (Jump-Jump), `npm run dev:oic` (Oh-No).
 
-- Toot-Toot: `npm run dev` (usually `http://localhost:5173`)
-- Jump-Jump: `npm run dev:jjb` (usually `http://localhost:5174`)
+## Where things are
 
-## Jump-Jump Bunny
-
-Count from 1 to 10. Three meadows are open on a new save:
-
-1. **How many** — tap Hop once for each bunny, then tap the number.
-2. **Hop to** — a big number is showing. Hop that many, then tap Done.
-3. **What next** — bunnies sit on 1, 2, 3… Which number comes next?
-
-Five hops finish a visit, then the bunnies parade. A miss tries again, then counts with you. There is no red X and no timer. Home goes back to the bunny title. The train-and-bunny button on that title returns to the chooser.
-
-Grown-ups: Settings, then hold the flower for 3 seconds to reset. Mute is the speaker button.
-
-## Toot-Toot Twenty
-
-A colorful kindergarten math game for 5-year-olds. Play in **iPad Safari** or a desktop browser.
-
-Sunny Station: two trains of animal friends arrive. Couple them, count, tap how many ride together. The first map already has **Garden Siding** (add), **Tally Track** (count up to 50), and **Date Depot** (put days in order up to 31). Extra addition stations unlock along the line.
-
-## Play on an iPad (same home Wi‑Fi)
-
-1. On this Mac, run `npm run build` and then `npm run preview` (it uses `--host`).
-2. Look for a Network URL like `http://192.168.x.x:4173`.
-3. On the iPad, open **Safari** and type that address.
-4. Tap the train or the bunny. Inside a game, tap **Tap to play**.
-
-The iPad and the Mac must be on the **same home network**. Do not use `localhost` on the iPad — that is the iPad itself, not the Mac.
-
-This LAN URL is for your household only. Vite is not password-protected.
-
-## How to play
-
-1. Tap **Tap to play**.
-2. The first map shows three open stations: **Garden Siding** (add), **Tally Track** (count), and **Date Depot** (order days). Tap one.
-3. On Garden Siding, tap the green **Toot** lever to couple the trains.
-4. Count the animals if you like, then tap the big number.
-5. Six problems make a trip. Then a parade!
-
-**Grown-ups:** Settings (gear) → hold the sun 3 seconds → unlock all stations or reset.
-
-Mute is the speaker button. There is no App Store install yet — it is a web page.
-
-## Requirements
-
-- Node 20+
-- iPadOS 16+ / Safari 16+ for the iPad
+- `src/`, `public/`, `tests/`: Toot-Toot Express
+- `jump-jump-bunny/`, `oh-no-ice-cream/`: the other two games
+- `shared/`: voice, sound effects and levels, used by all three
+- `site/`: the first page
+- `docs/`: how each game teaches and behaves
+- `scripts/smoke-*.mjs`: play the built games in Chrome and report problems

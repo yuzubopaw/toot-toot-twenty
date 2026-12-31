@@ -1,0 +1,843 @@
+/* ---------- Scenery ---------- */
+.scenery {
+  position: absolute;
+  inset: 0;
+  background: url('/images/v2/bg-sky.webp') center top / cover no-repeat;
+}
+
+/* On the map the level stars sit where the sun would be. */
+.shell:has(.map-screen) .scenery {
+  background-image: url('/images/v2/bg-sky-plain.webp');
+}
+
+.scenery > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-repeat: no-repeat;
+  background-position: center top;
+}
+
+/* Grass goes on below the picture, so no sky shows between the hills on tall screens. */
+.hills-far {
+  --wide: max(var(--app-width), 900px);
+  bottom: 0;
+  height: 56%;
+  background-image: url('/images/v2/bg-hills-far.webp'), linear-gradient(transparent calc(var(--wide) * 0.279), #4c9f36 0);
+  background-size: var(--wide) auto, 100% 100%;
+}
+
+.hills-near {
+  bottom: 0;
+  height: 38%;
+  background-image: url('/images/v2/bg-hills-near.webp');
+  background-size: max(100%, 900px) max(100%, 230px);
+}
+
+.grass {
+  bottom: 0;
+  height: calc(var(--track) + var(--edge-y) + 22px);
+  background-image: url('/images/v2/bg-foreground.webp');
+  background-size: max(100%, 900px) 165%;
+  background-position: center bottom !important;
+}
+
+/* ---------- Round picture buttons ---------- */
+.chrome,
+.trip-top {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  flex: none;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.chrome-btn {
+  flex: none;
+  width: var(--chrome);
+  height: var(--chrome);
+  padding: 10px;
+  border: var(--line);
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow: var(--drop);
+  position: relative;
+  z-index: 30;
+}
+
+.chrome-btn:active,
+.choice:active,
+.big-btn:active,
+.card:active {
+  transform: translateY(4px);
+}
+
+/* ---------- The train on its track ---------- */
+.journey {
+  --engine-h: calc(var(--track) * 0.92);
+  --engine-w: calc(var(--engine-h) * 1.556);
+  --wagon-w: calc(var(--engine-h) * 1.444);
+  --train-w: calc(var(--engine-w) + var(--wagon-w) * 0.98);
+  --station-w: calc(var(--track) * 0.98);
+  --run: calc(100% - var(--train-w) - var(--station-w));
+  position: relative;
+  flex: none;
+  height: var(--track);
+}
+
+/* On a narrow track the big engine goes alone, so its steps are easy to see. */
+@media (max-width: 699px) {
+  [data-layout='stacked'] .journey {
+    --train-w: var(--engine-w);
+    --station-w: calc(var(--track) * 0.92);
+  }
+
+  [data-layout='stacked'] .journey .wagon {
+    display: none;
+  }
+}
+
+.rails {
+  position: absolute;
+  left: calc(var(--edge) * -1);
+  right: calc(var(--edge) * -1);
+  bottom: 0;
+  height: 14px;
+  border-top: 5px solid #59606b;
+  border-bottom: 3px solid var(--ink);
+  background: repeating-linear-gradient(90deg, #8b5a2b 0 16px, #5f3c1b 16px 20px, #b98a55 20px 32px);
+}
+
+.journey-train {
+  position: absolute;
+  left: calc(var(--run) * var(--progress));
+  bottom: 9px;
+  display: flex;
+  align-items: flex-end;
+  width: var(--train-w);
+  transition: left 900ms ease-in-out;
+}
+
+.engine {
+  position: relative;
+  flex: none;
+  width: var(--engine-w);
+  height: var(--engine-h);
+}
+
+.engine > img:last-child {
+  width: 100%;
+  height: 100%;
+}
+
+.steam {
+  position: absolute;
+  left: 58%;
+  bottom: 82%;
+  width: 26%;
+  opacity: 0;
+  transform-origin: 10% 100%;
+}
+
+.engine.is-chugging .steam {
+  animation: puff 700ms ease-out 2;
+}
+
+.engine.is-chugging > img:last-child {
+  animation: chug 180ms ease-in-out 5;
+}
+
+.wagon {
+  position: relative;
+  flex: none;
+  width: var(--wagon-w);
+  margin-right: calc(var(--wagon-w) * -0.02);
+}
+
+.wagon > img {
+  width: 100%;
+}
+
+.wagon-riders {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: 50%;
+  display: flex;
+  justify-content: center;
+}
+
+.wagon-riders img {
+  width: 22%;
+  margin: 0 -1%;
+  animation: hop-on 500ms ease-out;
+}
+
+.lamp {
+  position: absolute;
+  left: calc(var(--train-w) + var(--run) * var(--at) - 34px);
+  bottom: 12px;
+  width: clamp(20px, calc(var(--track) * 0.18), 30px);
+  height: clamp(20px, calc(var(--track) * 0.18), 30px);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: #c9d3da;
+}
+
+.lamp.is-lit {
+  background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ffd94d 22%);
+  box-shadow: 0 0 0 5px rgba(255, 217, 77, 0.5);
+}
+
+.journey-station {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  width: var(--station-w);
+}
+
+.journey-station img {
+  width: 100%;
+}
+
+.journey.is-home .journey-station {
+  animation: station-cheer 600ms ease-in-out 3;
+  transform-origin: 50% 100%;
+}
+
+/* ---------- The sum ---------- */
+.equation {
+  --chars: calc(var(--digits) + 2.6);
+  --size: min(calc(var(--sum) * 0.7), calc((var(--app-width) - var(--taken)) / (var(--chars) * 0.62 + 1.9)));
+  --taken: calc(var(--edge) * 2 + var(--chrome) * 2 + var(--gap) * 2 + 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--size) * 0.22);
+  height: var(--sum);
+  margin: 0 auto;
+  padding: 0 calc(var(--size) * 0.35);
+  border: var(--line);
+  border-radius: calc(var(--sum) * 0.36);
+  background: #fff;
+  box-shadow: var(--drop);
+  font-size: var(--size);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.eq-a {
+  color: var(--red-deep);
+}
+
+.eq-b {
+  color: var(--blue-deep);
+}
+
+.eq-blank {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--blank) * 0.6em + 0.5em);
+  height: 1.22em;
+  border: 0.07em dashed var(--ink);
+  border-radius: 0.28em;
+  background: #ffe58a;
+}
+
+.eq-blank.is-solved {
+  border-style: solid;
+  background: var(--green);
+  color: #fff;
+  text-shadow: 0 0.04em 0 var(--green-deep);
+  animation: pop-in 450ms ease-out;
+}
+
+.eq-icon {
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.05em;
+  opacity: 0.85;
+}
+
+/* ---------- The maths picture ---------- */
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border: var(--line);
+  border-radius: 28px;
+  background: linear-gradient(rgba(255, 252, 240, 0.98), rgba(255, 244, 214, 0.98));
+  box-shadow: var(--drop);
+  cursor: pointer;
+}
+
+[data-layout='stacked'] .stage {
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stage-board {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.count-bubble {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 104px;
+  border: var(--line);
+  border-radius: 40px;
+  background: #ffd23f;
+  font-size: 60px;
+  line-height: 1;
+  animation: pop-in 260ms ease-out;
+}
+
+[data-layout='stacked'] .count-bubble {
+  width: 120px;
+  height: clamp(42px, calc(var(--app-height) * 0.065), 80px);
+  border-radius: 24px;
+  font-size: clamp(32px, calc(var(--app-height) * 0.05), 58px);
+}
+
+[data-layout='compact'] .count-bubble {
+  width: 92px;
+  height: 76px;
+  font-size: 42px;
+}
+
+.stage-board > div {
+  position: absolute;
+  transition:
+    left 440ms ease-in-out,
+    top 440ms ease-in-out,
+    width 440ms ease-in-out,
+    height 440ms ease-in-out,
+    opacity 260ms ease-out;
+}
+
+.stage-board.is-instant > div {
+  transition: none;
+}
+
+.column {
+  z-index: 0;
+  animation: fade-in 440ms ease-out;
+  border-radius: 20px;
+  background: rgba(88, 196, 246, 0.16);
+}
+
+.column.is-h {
+  background: rgba(245, 197, 66, 0.24);
+}
+
+.column.is-o {
+  background: rgba(92, 196, 99, 0.16);
+}
+
+.block {
+  z-index: 1;
+}
+
+.block.is-gone {
+  opacity: 0;
+}
+
+/* A wagon for the animals: a wooden body, a coloured rim, and wheels in the last strip. */
+.block.is-o::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(var(--unit) * 0.24);
+  border: max(2px, calc(var(--unit) * 0.035)) solid var(--ink);
+  border-radius: calc(var(--unit) * 0.2);
+  background: linear-gradient(#f0c88f, #cf9756);
+  box-shadow: inset 0 0 0 calc(var(--unit) * 0.07) var(--rim);
+}
+
+.block.is-o::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: calc(var(--unit) * 0.42);
+  --wheel: radial-gradient(circle, var(--yellow) 0 22%, var(--ink) 25% 38%, #59606b 41% 52%, var(--ink) 55% 68%, transparent 71%);
+  background: var(--wheel) 0 0, var(--wheel) 100% 0;
+  background-size: calc(var(--unit) * 0.42) calc(var(--unit) * 0.42);
+  background-repeat: no-repeat;
+}
+
+.block.is-o.is-long::after {
+  background: var(--wheel) 0 0, var(--wheel) calc(var(--unit) * 0.46) 0, var(--wheel) calc(100% - var(--unit) * 0.46) 0, var(--wheel) 100% 0;
+  background-size: calc(var(--unit) * 0.42) calc(var(--unit) * 0.42);
+  background-repeat: no-repeat;
+}
+
+.block.side-a {
+  --rim: var(--red);
+}
+
+.block.side-b {
+  --rim: var(--blue);
+}
+
+.block.side-both {
+  --rim: var(--yellow);
+}
+
+.open-seat {
+  position: absolute;
+  animation: fade-in 440ms ease-out;
+}
+
+.open-seat::after {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border-radius: 24%;
+  border: max(2px, calc(var(--unit) * 0.03)) solid rgba(30, 27, 24, 0.3);
+  background: rgba(255, 248, 231, 0.75);
+}
+
+.token {
+  z-index: 3;
+}
+
+.token img {
+  position: absolute;
+  object-fit: contain;
+}
+
+.token.is-t img,
+.token.is-h img {
+  inset: 2%;
+  width: 96%;
+  height: 96%;
+}
+
+.token.is-o .seat,
+.token.is-o .seat-empty {
+  inset: 2%;
+  width: 96%;
+  height: 96%;
+}
+
+.token.is-o .rider {
+  left: 4%;
+  top: -3%;
+  width: 92%;
+  height: 92%;
+}
+
+.is-small .token.is-o .seat {
+  display: none;
+}
+
+.is-small .token.is-o::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 24%;
+  border: 2px solid var(--red-deep);
+  background: #ffc9bf;
+}
+
+.is-small .token.is-o.side-b::before {
+  border-color: var(--blue-deep);
+  background: #bfe0ff;
+}
+
+.is-small .token.is-o .rider {
+  left: 5%;
+  top: 4%;
+  width: 90%;
+  height: 90%;
+}
+
+.token.is-ghost .seat,
+.token.is-ghost .rider,
+.is-small .token.is-ghost::before {
+  opacity: 0;
+}
+
+.token:not(.is-ghost) .seat-empty {
+  opacity: 0;
+}
+
+.token.is-ghost .seat-empty {
+  animation: glow 1500ms ease-in-out infinite;
+}
+
+.token.is-ghost.is-t,
+.token.is-ghost.is-h {
+  border: max(2px, calc(var(--unit) * 0.045)) dashed #d98a00;
+  border-radius: calc(var(--unit) * 0.2);
+  background: rgba(255, 224, 120, 0.55);
+}
+
+.token.is-ghost.is-t img,
+.token.is-ghost.is-h img {
+  opacity: 0.38;
+}
+
+/* Ten small things go in; the new car appears around them. */
+.token.is-going {
+  z-index: 6;
+  opacity: 0;
+  transition-duration: 380ms, 380ms, 380ms, 380ms, 200ms !important;
+  transition-delay: 0ms, 0ms, 0ms, 0ms, 420ms !important;
+}
+
+.token.is-born {
+  z-index: 5;
+  animation: born 420ms 160ms ease-out both;
+}
+
+.token.is-born::after {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  background: url('/images/v2/fx-sparkle.webp') center / contain no-repeat;
+  animation: flash 650ms ease-out both;
+}
+
+.token.is-pulse {
+  z-index: 7;
+  animation: count-pulse 380ms ease-out;
+}
+
+.token.is-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -3%;
+  border: max(4px, calc(var(--unit) * 0.07)) solid #ffb300;
+  border-radius: calc(var(--unit) * 0.26);
+}
+
+.is-cheering .token {
+  animation: cheer 520ms ease-in-out 2;
+}
+
+/* ---------- Answers ---------- */
+.choices {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: clamp(150px, 17vw, 220px);
+  height: var(--answers);
+  border: var(--line);
+  border-radius: 28px;
+  background: linear-gradient(#ffe27a, var(--yellow));
+  box-shadow: 0 7px 0 #a8791a;
+  font-size: calc(var(--answers) * 0.6);
+  line-height: 1;
+}
+
+.dots {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 5px;
+}
+
+.dot {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.choice.is-resting {
+  background: #f3ead4;
+  box-shadow: none;
+}
+
+.choice.is-wrong {
+  border-color: var(--amber);
+  background: #f3ead4;
+  box-shadow: none;
+  animation: wobble 360ms ease-in-out;
+}
+
+.choice.is-wrong .choice-number,
+.choice.is-wrong .dots,
+.choice.is-resting .choice-number,
+.choice.is-resting .dots {
+  opacity: 0.4;
+}
+
+.retry-mark {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+}
+
+.choice.is-answer {
+  z-index: 2;
+  animation: beckon 1100ms ease-in-out infinite;
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 12px #ffb300;
+}
+
+.choice.is-correct {
+  z-index: 2;
+  background: linear-gradient(#8fe08f, var(--green));
+  box-shadow: 0 7px 0 var(--green-deep);
+  animation: cheer 520ms ease-in-out 2;
+}
+
+.choice-star {
+  position: absolute;
+  right: -8px;
+  top: -14px;
+  width: 46px;
+  height: 46px;
+}
+
+/* ---------- Confetti: under the round buttons, and never in the way of a tap ---------- */
+.celebrate {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bit {
+  position: absolute;
+  left: calc(50% - 26px);
+  top: calc(48% - 26px);
+  width: 52px;
+  height: 52px;
+  opacity: 0;
+  animation: burst 1100ms var(--wait) ease-out both;
+}
+
+.is-big .bit {
+  width: 72px;
+  height: 72px;
+  animation-duration: 1700ms;
+}
+
+.reduce-motion .bit {
+  opacity: 1;
+  animation: none !important;
+  transform: translate(calc(var(--dx) * 28vw), calc(var(--dy) * 24vh));
+}
+
+/* ---------- Leave dialog ---------- */
+.leave-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 40, 70, 0.72);
+}
+
+.leave-card {
+  display: flex;
+  align-items: center;
+  gap: min(28px, 4vw);
+  padding: min(28px, 4vw);
+  border: 5px solid var(--ink);
+  border-radius: 40px;
+  background: var(--cream);
+}
+
+.leave-choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: var(--line);
+  border-radius: 32px;
+  box-shadow: var(--drop);
+}
+
+.leave-choice.is-stay {
+  width: min(48vw, 360px);
+  height: min(46vh, 240px);
+  background: linear-gradient(#8fe08f, var(--green));
+}
+
+.leave-choice.is-stay > img {
+  width: 82%;
+  height: 70%;
+  margin-bottom: 14%;
+  object-fit: contain;
+}
+
+.leave-choice.is-stay .leave-icon {
+  position: absolute;
+  bottom: 8px;
+  width: 30%;
+  height: 34%;
+}
+
+.leave-choice.is-home {
+  width: min(24vw, 150px);
+  height: min(24vw, 150px);
+  min-width: 88px;
+  min-height: 88px;
+  background: #fff;
+}
+
+.leave-choice.is-home .leave-icon {
+  width: 70%;
+  height: 70%;
+}
+
+/* ---------- Movement ---------- */
+@keyframes puff {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -45%) scale(1.3);
+  }
+}
+
+@keyframes chug {
+  50% {
+    transform: translateY(-3%) rotate(-0.6deg);
+  }
+}
+
+@keyframes hop-on {
+  0% {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(6%);
+  }
+}
+
+@keyframes fade-in {
+  0% {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes glow {
+  50% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+}
+
+@keyframes born {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2) rotate(40deg);
+  }
+}
+
+@keyframes count-pulse {
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes cheer {
+  50% {
+    transform: translateY(-9%);
+  }
+}
+
+@keyframes station-cheer {
+  50% {
+    transform: scaleY(0.94);
+  }
+}
+
+@keyframes wobble {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes beckon {
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 48vw), calc(var(--dy) * 44vh + 8vh)) rotate(var(--turn)) scale(1);
+  }
+}

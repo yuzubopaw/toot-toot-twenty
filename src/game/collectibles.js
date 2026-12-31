@@ -1,21 +1,18 @@
-import catalog from '../assets/collectibles.json';
+import COLLECTIBLES from '../assets/collectibles.json';
 
-export const COLLECTIBLES = catalog;
+export { COLLECTIBLES };
 
-export function idAt(index) {
-  if (index < 24) return COLLECTIBLES[index].id;
-  return COLLECTIBLES[index % 6].id;
-}
-
+/** One prize for each finished visit, always in the same order. */
 export function awardCollectible(collection) {
-  if (collection.nextIndex < 24) {
-    collection.unlockedIds.push(COLLECTIBLES[collection.nextIndex].id);
-  }
+  const item = COLLECTIBLES[collection.nextIndex];
+  if (item && !collection.unlockedIds.includes(item.id)) collection.unlockedIds.push(item.id);
   collection.nextIndex += 1;
   return collection;
 }
 
-export function overlayStamp(collection) {
-  if (collection.nextIndex < 24) return null;
-  return idAt(collection.nextIndex - 1);
+/** The newest prize. When the shed is full, the engines come round again. */
+export function latestPrize(collection) {
+  const i = collection.nextIndex - 1;
+  if (i < 0) return null;
+  return COLLECTIBLES[i] || COLLECTIBLES[i % 6];
 }

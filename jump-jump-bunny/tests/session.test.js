@@ -1,151 +1,161 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createClock } from '../src/app/clock.js';
+import { createBurrowCue, showsArc } from '../src/app/play/hopCues.js';
+import { factWeigher, recordFact, strength } from '../src/game/facts.js';
+import { promptLine, retryLine, showLine, winLine } from '../src/game/lines.js';
+import { ACTIVITIES_BY_LEVEL, generateVisit } from '../src/game/problems.js';
 import { mulberry32 } from '../src/game/rng.js';
-import {
-  TRIP_LENGTH,
-  answer,
-  freshRound,
-  generateTrip,
-  hopOnce,
-  makeChoices,
-  nextProblem,
-  rangeFor,
-  recommendedMode,
-  recordCorrect,
-  recordTrip,
-  submitCountOut,
-  wideRange,
-} from '../src/game/session.js';
+import { answer, enterBurrow, freshRound, hopTo, triesOf, wanted } from '../src/game/session.js';
 
-describe('counting 1 to 10', () => {
-  it('starts inside 1–5 and can widen to 10', () => {
-    expect(rangeFor('howMany', []).max).toBe(5);
-    expect(rangeFor('next', []).min).toBe(2);
-    expect(wideRange([1, 1, 1, 1, 1])).toBe(false);
-    expect(wideRange([1, 1, 2, 1, 1, 2])).toBe(true);
-    expect(rangeFor('howMany', [1, 1, 2, 1, 1, 2]).max).toBe(10);
-    expect(rangeFor('countOut', [4, 4, 4, 1, 1, 1]).max).toBe(5);
+const howMany = { activity: 'howMany', level: 1, answer: 3, n: 3, choices: [2, 3, 4] };
+const hop = { activity: 'countOut', level: 1, answer: 3, n: 3, pads: 5 };
+const order = { activity: 'order', level: 3, sequence: [14, 19, 28], choices: [28, 14, 19] };
+
+describe('choosing an answer', () => {
+  it('is right at once', () => {
+    const { round, result } = answer(freshRound(howMany, 0), 3);
+    expect(result).toBe('correct');
+    expect(round.solved).toBe(true);
+    expect(triesOf(round)).toBe(1);
+    expect(answer(round, 3).result).toBe('ignored');
   });
 
-  it('builds three nearby choices that include the answer', () => {
-    const rng = mulberry32(3);
-    for (const target of [1, 2, 5, 10]) {
-      const choices = makeChoices(target, rng);
-      expect(choices).toHaveLength(3);
-      expect(new Set(choices).size).toBe(3);
-      expect(choices).toContain(target);
-      for (const n of choices) {
-        expect(n).toBeGreaterThanOrEqual(1);
-        expect(n).toBeLessThanOrEqual(10);
+  it('dims one choice, then counts with all of them back, then locks all but the answer', () => {
+    let { round, result } = answer(freshRound(howMany, 0), 2);
+    expect([result, round.dimmed, round.revealed]).toEqual(['wrong', [2], false]);
+    expect(answer(round, 2)).toEqual({ round, result: 'ignored' });
+    ({ round } = answer(round, 4));
+    expect([round.misses, round.dimmed, round.revealed]).toEqual([2, [], false]);
+    ({ round } = answer(round, 2));
+    expect([round.misses, round.revealed, wanted(round)]).toEqual([3, true, 3]);
+    expect(answer(round, 4).result).toBe('ignored');
+    ({ round, result } = answer(round, 3));
+    expect(result).toBe('correct');
+    expect(triesOf(round)).toBe(4);
+  });
+});
+
+describe('hop to the number', () => {
+  it('hops forward pad by pad and back in one go', () => {
+    const three = hopTo(freshRound(hop, 0), 3);
+    expect(three.path).toEqual([1, 2, 3]);
+    expect(hopTo(three.round, 5).path).toEqual([4, 5]);
+    expect(hopTo(three.round, 1).path).toEqual([1]);
+    expect(hopTo(three.round, 3).path).toEqual([]);
+  });
+
+  it('the burrow finishes the round, and before a hop it is not a miss', () => {
+    const start = freshRound(hop, 0);
+    expect(enterBurrow(start)).toEqual({ round: start, result: 'ignored' });
+    expect(enterBurrow(hopTo(start, 3).round).result).toBe('correct');
+  });
+
+  it('leaves the bunny in place after miss 1 and puts it right after miss 2', () => {
+    let { round } = enterBurrow(hopTo(freshRound(hop, 0), 5).round);
+    expect([round.misses, round.hopped]).toEqual([1, 5]);
+    ({ round } = enterBurrow(round));
+    expect([round.misses, round.hopped, round.revealed]).toEqual([2, 3, false]);
+    ({ round } = enterBurrow(hopTo(round, 2).round));
+    expect([round.misses, round.hopped, round.revealed]).toEqual([3, 3, true]);
+    expect(hopTo(round, 5).path).toEqual([]);
+    expect(enterBurrow(round).result).toBe('correct');
+  });
+});
+
+describe('smallest to biggest', () => {
+  it('needs two taps; the last number goes by itself', () => {
+    let { round, result } = answer(freshRound(order, 0), 14);
+    expect([result, round.placed]).toEqual(['step', [14]]);
+    ({ round, result } = answer(round, 19));
+    expect([result, round.placed]).toEqual(['correct', [14, 19, 28]]);
+  });
+
+  it('counts misses over the whole round and brings dimmed numbers back', () => {
+    let { round } = answer(freshRound(order, 0), 28);
+    expect(round.dimmed).toEqual([28]);
+    ({ round } = answer(round, 14));
+    expect([round.dimmed, wanted(round)]).toEqual([[], 19]);
+    ({ round } = answer(round, 28));
+    expect(round.misses).toBe(2);
+    expect(triesOf(answer(round, 19).round)).toBe(3);
+  });
+});
+
+describe('practice record', () => {
+  it('brings weak problems back sooner than strong or just-seen ones', () => {
+    let facts = {};
+    for (let i = 0; i < 4; i += 1) facts = recordFact(facts, 'strong', 1);
+    facts = recordFact(facts, 'weak', 4);
+    expect(strength(facts.strong)).toBeGreaterThan(strength(facts.weak));
+    for (let i = 0; i < 12; i += 1) facts = recordFact(facts, `later${i}`, 1);
+    const weigh = factWeigher(facts);
+    expect(weigh('weak')).toBeGreaterThan(weigh('strong'));
+    expect(weigh('strong')).toBeGreaterThan(weigh('later5'));
+    expect(weigh('never seen')).toBe(3);
+  });
+
+  it('does not grow without limit', () => {
+    let facts = {};
+    for (let i = 0; i < 400; i += 1) facts = recordFact(facts, `k${i}`, 1);
+    expect(Object.keys(facts)).toHaveLength(300);
+    expect(facts.k399.seen).toBe(1);
+  });
+});
+
+describe('hop to cues', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the dotted arc only in the first round, until the first hop', () => {
+    const start = freshRound(hop, 0);
+    expect(showsArc(start)).toBe(true);
+    expect(showsArc(hopTo(start, 1).round)).toBe(false);
+    expect(showsArc(enterBurrow(hopTo(start, 5).round).round)).toBe(false);
+    for (let index = 1; index < 6; index += 1) expect(showsArc(freshRound(hop, index))).toBe(false);
+  });
+
+  it('lights the burrow after a hop and calls only after three quiet seconds', () => {
+    const looks = [];
+    const cue = createBurrowCue(createClock(), (look) => looks.push(look));
+    cue.lit();
+    vi.advanceTimersByTime(2900);
+    expect(looks).toEqual(['lit']);
+    // Another hop starts the wait again.
+    cue.lit();
+    vi.advanceTimersByTime(2900);
+    expect(looks).toEqual(['lit', 'lit']);
+    vi.advanceTimersByTime(100);
+    expect(looks).toEqual(['lit', 'lit', 'calling']);
+    cue.lit();
+    cue.dark();
+    vi.advanceTimersByTime(9000);
+    expect(looks.slice(3)).toEqual(['lit', 'dark']);
+  });
+});
+
+describe('spoken lines', () => {
+  it('asks the whole question in every round', () => {
+    for (let index = 0; index < 6; index += 1) {
+      expect(promptLine(hop, index)).toBe('Hop to three, then tap the burrow!');
+      expect(promptLine({ activity: 'compare', a: 9, b: 7, answer: 'left' }, index)).toBe('Which has more? Or the same?');
+    }
+  });
+
+  it('has a sensible line for every problem', () => {
+    for (const [level, activities] of Object.entries(ACTIVITIES_BY_LEVEL)) {
+      for (const activity of activities) {
+        for (const p of generateVisit(activity, Number(level), mulberry32(5))) {
+          const target = wanted(freshRound(p, 0));
+          for (const line of [promptLine(p), promptLine(p, 3), winLine(p), retryLine(p, 1), showLine(p, target)]) {
+            expect(line).toMatch(/^[A-Z][^{}]*[.!?]$/);
+            expect(line).not.toMatch(/undefined|NaN|\d/);
+          }
+        }
       }
     }
-  });
-
-  it('keeps a new trip inside the early range and avoids an immediate repeat', () => {
-    const trip = generateTrip('howMany', [], mulberry32(7));
-    expect(trip).toHaveLength(TRIP_LENGTH);
-    for (let i = 0; i < trip.length; i += 1) {
-      expect(trip[i].target).toBeGreaterThanOrEqual(1);
-      expect(trip[i].target).toBeLessThanOrEqual(5);
-      expect(trip[i].bunnyCount).toBe(trip[i].target);
-      expect(trip[i].padCount).toBe(trip[i].target);
-      if (i > 0) expect(trip[i].target).not.toBe(trip[i - 1].target);
-    }
-  });
-
-  it('gives hop-to one empty pad for each count in the number', () => {
-    const problem = nextProblem('countOut', [], mulberry32(4), null);
-    expect(problem.bunnyCount).toBe(problem.target);
-    expect(problem.padCount).toBe(problem.target);
-    expect(problem.target).toBeGreaterThanOrEqual(1);
-    expect(problem.target).toBeLessThanOrEqual(5);
-  });
-
-  it('asks what comes next as the count from 1', () => {
-    const problem = nextProblem('next', [], mulberry32(1), null);
-    expect(problem.shown).toEqual(Array.from({ length: problem.target - 1 }, (_, i) => i + 1));
-    expect(problem.target).toBeGreaterThanOrEqual(2);
-    expect(problem.target).toBeLessThanOrEqual(5);
-  });
-
-  it('lets a wide range include numbers above 5', () => {
-    const recent = [1, 1, 1, 1, 1, 1];
-    const rng = mulberry32(9);
-    const seen = new Set();
-    for (let i = 0; i < 30; i += 1) seen.add(nextProblem('howMany', recent, rng, null).target);
-    expect([...seen].some((n) => n > 5)).toBe(true);
-    expect([...seen].every((n) => n >= 1 && n <= 10)).toBe(true);
-  });
-});
-
-describe('hop then answer', () => {
-  it('answers how many on the first tap', () => {
-    const problem = { mode: 'howMany', target: 3, choices: [2, 3, 4], bunnyCount: 3, padCount: 3 };
-    const round = freshRound(problem, 0);
-    expect(round.ready).toBe(true);
-    const hit = answer(round, 3);
-    expect(hit.correct).toBe(true);
-    expect(hit.triesUntilCorrect).toBe(1);
-    expect(hit.tripDone).toBe(false);
-    expect(hit.round.hopped).toBe(3);
-  });
-
-  it('uses retry, then shows the count, and still requires the right tap', () => {
-    const problem = { mode: 'howMany', target: 2, choices: [1, 2, 3], bunnyCount: 2, padCount: 2 };
-    const round = freshRound(problem, 1);
-    expect(round.ready).toBe(true);
-    const miss = answer(round, 1);
-    expect(miss.hintLevel).toBe(1);
-    expect(miss.round.ready).toBe(true);
-    expect(miss.round.hopped).toBe(0);
-    expect(miss.round.wrongPicks).toEqual([1]);
-    const shown = answer(miss.round, 3);
-    expect(shown.hintLevel).toBe(2);
-    expect(shown.round.hopped).toBe(2);
-    expect(shown.round.ready).toBe(true);
-    const again = answer(shown.round, 1);
-    expect(again.hintLevel).toBe(3);
-    expect(again.round.revealed).toBe(true);
-    expect(answer(again.round, 1).ignored).toBe(true);
-    const hit = answer(again.round, 2);
-    expect(hit.correct).toBe(true);
-    expect(hit.triesUntilCorrect).toBe(4);
-  });
-
-  it('solves hop-to when the hops match the number', () => {
-    const problem = { mode: 'countOut', target: 2, bunnyCount: 2, padCount: 2, choices: [1, 2, 3] };
-    let round = freshRound(problem, 4);
-    expect(submitCountOut(round).ignored).toBe(true);
-    const first = hopOnce(round);
-    expect(first.count).toBe(1);
-    expect(submitCountOut(first.round).correct).toBe(false);
-    const second = hopOnce(first.round);
-    expect(second.round.hopped).toBe(2);
-    expect(hopOnce(second.round).hoppedNow).toBe(false);
-    const hit = submitCountOut(second.round);
-    expect(hit.correct).toBe(true);
-    expect(hit.tripDone).toBe(true);
-  });
-
-  it('does not speak the next number on the approach hop', () => {
-    const problem = { mode: 'next', target: 4, shown: [1, 2, 3], choices: [3, 4, 5] };
-    const hopped = hopOnce(freshRound(problem, 0));
-    expect(hopped.count).toBeNull();
-    expect(hopped.round.ready).toBe(true);
-    expect(answer(hopped.round, 4).correct).toBe(true);
-  });
-});
-
-describe('progress', () => {
-  it('records tries without a visit until the trip is finished', () => {
-    let progress = {
-      visits: { howMany: 0, countOut: 0, next: 0 },
-      recent: { howMany: [], countOut: [], next: [] },
-    };
-    progress = recordCorrect(progress, 'howMany', 1);
-    expect(progress.visits.howMany).toBe(0);
-    expect(progress.recent.howMany).toEqual([1]);
-    progress = recordTrip(progress, 'howMany');
-    expect(progress.visits.howMany).toBe(1);
-    expect(recommendedMode(progress)).toBe('countOut');
+    expect(winLine(hop)).toBe('Three hops!');
+    expect(retryLine(hop, 2)).toBe('Keep hopping!');
+    expect(retryLine(hop, 5)).toBe('Hop back!');
+    expect(winLine({ activity: 'compare', a: 12, b: 21, answer: 'right' })).toBe('Twenty-one is more!');
   });
 });

@@ -1,67 +1,70 @@
-import { applyFactOutcome, maybeUnlock, pushRecentByRoute, pushRecentKey } from '../../game/mastery.js';
+import { defaultLevels, normalizeLevels, recordVisit } from '../../../shared/levels.js';
 import { awardCollectible } from '../../game/collectibles.js';
-import { MAX_ROUTE_ID } from '../../game/ops/contract.js';
+import { MAX_LEVEL } from '../../game/stations.js';
 
+/** The name is from the first version; it stays so old saves keep working. */
 export const SAVE_KEY = 'tootTootTwenty.v1';
 
 export function defaultState() {
   return {
     v: 1,
     settings: { muted: false, voice: true, motion: 'auto' },
-    mastery: {
-      highestRouteUnlocked: 1,
-      adultUnlockedAll: false,
-      tripsCompleted: 0,
-      tripsByRoute: {},
-      recentByRoute: {},
-      facts: {},
-      recentKeys: [],
-    },
+    // Progress of the older game. Only `tripsCompleted` still grows.
+    mastery: { highestRouteUnlocked: 1, tripsCompleted: 0 },
+    levels: defaultLevels(),
     collection: { unlockedIds: [], nextIndex: 0 },
     meta: { updatedAt: 0 },
   };
 }
 
 function memoryStorage() {
-  const mem = {};
+  const mem = new Map();
   return {
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null),
-    setItem: (k, v) => {
-      mem[k] = String(v);
-    },
-    removeItem: (k) => {
-      delete mem[k];
-    },
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
   };
 }
 
-export function defaultStorage() {
+let fallbackStorage = null;
+
+function defaultStorage() {
   try {
-    const ls = globalThis.localStorage;
-    if (!ls) return memoryStorage();
-    const probe = '__ttt_probe';
-    ls.setItem(probe, '1');
-    ls.removeItem(probe);
-    return ls;
+    const probe = '__toot_probe';
+    globalThis.localStorage.setItem(probe, '1');
+    globalThis.localStorage.removeItem(probe);
+    return globalThis.localStorage;
   } catch {
-    return memoryStorage();
+    fallbackStorage ||= memoryStorage();
+    return fallbackStorage;
   }
+}
+
+/** Start level for a save from before there were levels. */
+export function levelFromOldProgress(mastery) {
+  const route = Number(mastery?.highestRouteUnlocked) || 1;
+  return Math.min(3, Math.max(1, Math.floor(route)));
+}
+
+function safeCollection(raw) {
+  const unlockedIds = Array.isArray(raw?.unlockedIds) ? raw.unlockedIds.filter((id) => typeof id === 'string') : [];
+  const next = raw?.nextIndex;
+  return { unlockedIds, nextIndex: Number.isInteger(next) && next >= 0 ? next : unlockedIds.length };
 }
 
 export function load(storage = defaultStorage()) {
   try {
-    const raw = storage.getItem(SAVE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || parsed.v !== 1) return defaultState();
+    const saved = JSON.parse(storage.getItem(SAVE_KEY));
+    if (!saved || saved.v !== 1) return defaultState();
     const base = defaultState();
     return {
       ...base,
-      ...parsed,
-      settings: { ...base.settings, ...(parsed.settings || {}) },
-      mastery: { ...base.mastery, ...(parsed.mastery || {}) },
-      collection: { ...base.collection, ...(parsed.collection || {}) },
-      meta: { ...base.meta, ...(parsed.meta || {}) },
+      ...saved,
+      settings: { ...base.settings, ...saved.settings },
+      mastery: { ...base.mastery, ...saved.mastery },
+      levels: normalizeLevels(saved.levels, MAX_LEVEL, levelFromOldProgress(saved.mastery)),
+      collection: safeCollection(saved.collection),
+      meta: { ...base.meta, ...saved.meta },
     };
   } catch {
     return defaultState();
@@ -78,34 +81,16 @@ export function persist(state, storage = defaultStorage()) {
   }
 }
 
-export function resetAll(state, keepMuted = true) {
-  const muted = keepMuted ? state.settings.muted : false;
-  const next = defaultState();
-  next.settings.muted = muted;
-  next.settings.voice = state.settings.voice;
-  next.settings.motion = state.settings.motion;
-  Object.assign(state, next);
+/** A finished visit: count it for the level and add the next prize to the shed. */
+export function recordFinishedVisit(state, { level, tries }) {
+  state.levels = recordVisit(state.levels, level, tries);
+  state.mastery.tripsCompleted = (Number(state.mastery.tripsCompleted) || 0) + 1;
+  awardCollectible(state.collection);
   return state;
 }
 
-export function unlockAllRoutes(state) {
-  state.mastery.adultUnlockedAll = true;
-  state.mastery.highestRouteUnlocked = MAX_ROUTE_ID;
-  return state;
-}
-
-export function recordCorrect(state, { routeId, factKey, triesUntilCorrect, wrongEvents, now, tripFinished }) {
-  const prev = state.mastery.facts[factKey];
-  state.mastery.facts[factKey] = applyFactOutcome(prev, triesUntilCorrect, wrongEvents, now);
-  pushRecentByRoute(state, routeId, triesUntilCorrect);
-  pushRecentKey(state, factKey);
-  if (tripFinished) {
-    state.mastery.tripsCompleted += 1;
-    const k = String(routeId);
-    state.mastery.tripsByRoute[k] = (state.mastery.tripsByRoute[k] || 0) + 1;
-    maybeUnlock(state);
-    awardCollectible(state.collection);
-  }
-  persist(state);
-  return state;
+/** Start again from level 1 with an empty shed. Sound and motion choices stay. */
+export function resetAll(state) {
+  const settings = state.settings;
+  return Object.assign(state, defaultState(), { settings });
 }

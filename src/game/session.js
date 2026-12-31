@@ -1,157 +1,65 @@
-import { generateTrip } from './problemGenerator.js';
-import { nextHintLevel } from './hints.js';
-import { tootsFor } from './scoring.js';
+import { generateVisit } from './visit.js';
 
-export const AUTO_COMBINE_MS = 4000;
-
-export function currentProblem(session) {
-  if (session.tripDone) return session.problems[5];
-  return session.problems[session.problemIndex];
-}
-
-export function startTrip(routeId, mastery, seed) {
-  const problems = generateTrip({
-    routeId,
-    mastery,
-    seed,
-    recentKeys: (mastery && mastery.recentKeys) || [],
-  });
-  const first = problems[0];
-  const now = typeof seed === 'object' && seed && seed.now ? seed.now : Date.now();
+/** One visit: five problems, and how many tries each one took. No timers, no DOM. */
+export function startSession({ level, station, seed }) {
   return {
-    routeId,
-    problemIndex: 0,
-    problems,
-    status: 'presenting',
-    combined: false,
-    hintLevel: 0,
-    missesThisProblem: 0,
-    toots: 0,
-    rng: typeof seed === 'function' ? seed : null,
-    autoCombineAt: first.requireCombine ? 0 : now + AUTO_COMBINE_MS,
-    tripDone: false,
-    placed: [],
+    level,
+    station,
+    problems: generateVisit({ level, station, seed }),
+    index: 0,
+    misses: 0,
+    closed: [],
+    solved: false,
+    tries: [],
   };
 }
 
-export function nextExpected(session) {
+export const currentProblem = (session) => session.problems[session.index];
+export const isFinished = (session) => session.solved && session.index === session.problems.length - 1;
+export const stopsDone = (session) => session.index + (session.solved ? 1 : 0);
+
+/**
+ * What to do after a tap:
+ * - `ignored`: solved already, or a choice that is closed or not on offer
+ * - `correct`: with `tries` (1 = first time)
+ * - otherwise `hint`: 'retry' (miss 1), 'count' (miss 2), 'show' (miss 3)
+ * A wrong choice closes. Before the third miss there are always two open ones to choose
+ * between: when only the answer would be left, the first wrong one is `reopened`.
+ */
+export function answer(session, value) {
   const problem = currentProblem(session);
-  if (!problem) return undefined;
-  if (problem.op === 'order' && Array.isArray(problem.sequence)) {
-    const i = (session.placed || []).length;
-    return problem.sequence[i];
+  if (session.solved || session.closed.includes(value) || !problem.choices.includes(value)) return { ignored: true };
+  if (value === problem.answer) {
+    session.solved = true;
+    session.tries.push(session.misses + 1);
+    return { correct: true, tries: session.misses + 1, finished: isFinished(session) };
   }
-  return problem.answer != null ? problem.answer : problem.sum;
-}
-
-export function applyCombine(session) {
-  session.combined = true;
-  session.status = 'awaitingAnswer';
-  session.autoCombineAt = 0;
-  return { combined: true };
-}
-
-function matchAnswer(session, problem, value) {
-  if (problem && problem.op === 'order' && Array.isArray(problem.sequence)) {
-    const placed = session.placed ? session.placed.slice() : [];
-    if (placed.includes(value)) return { ignored: true, wiggle: false };
-    if (value !== problem.sequence[placed.length]) return { miss: true };
-    placed.push(value);
-    if (placed.length < problem.sequence.length) return { partial: true, placed };
-    return { placed };
+  session.misses += 1;
+  session.closed.push(value);
+  if (session.misses >= 3) {
+    session.closed = problem.choices.filter((n) => n !== problem.answer);
+    return { correct: false, hint: 'show' };
   }
-  const expected = problem.answer != null ? problem.answer : problem.sum;
-  if (value !== expected) return { miss: true };
-  return {};
-}
-
-export function applyAnswer(session, value) {
-  if (!session.combined) {
-    return {
-      ignored: true,
-      wiggle: true,
-      correct: false,
-      partial: false,
-      hintLevel: session.hintLevel,
-      triesUntilCorrect: 0,
-      tripDone: false,
-    };
-  }
-  const problem = currentProblem(session);
-  const check = matchAnswer(session, problem, value);
-  if (check.ignored) {
-    return {
-      ignored: true,
-      wiggle: Boolean(check.wiggle),
-      correct: false,
-      partial: false,
-      hintLevel: session.hintLevel,
-      triesUntilCorrect: 0,
-      tripDone: false,
-    };
-  }
-  if (check.miss) {
-    session.missesThisProblem += 1;
-    session.hintLevel = nextHintLevel(session.missesThisProblem);
-    session.status = `hint${session.hintLevel}`;
-    return {
-      ignored: false,
-      wiggle: false,
-      correct: false,
-      partial: false,
-      hintLevel: session.hintLevel,
-      triesUntilCorrect: 0,
-      tripDone: false,
-    };
-  }
-  if (check.placed) session.placed = check.placed;
-  if (check.partial) {
-    session.status = 'awaitingAnswer';
-    return {
-      ignored: false,
-      wiggle: false,
-      correct: true,
-      partial: true,
-      hintLevel: session.hintLevel,
-      triesUntilCorrect: 0,
-      tripDone: false,
-    };
-  }
-  const triesUntilCorrect = /** @type {1|2|3|4} */ (session.missesThisProblem + 1);
-  session.toots += tootsFor(triesUntilCorrect);
-  session.status = 'celebrating';
-  if (session.problemIndex === 5) {
-    session.tripDone = true;
-    session.problemIndex = 6;
-    return {
-      ignored: false,
-      wiggle: false,
-      correct: true,
-      partial: false,
-      hintLevel: session.hintLevel,
-      triesUntilCorrect,
-      tripDone: true,
-    };
-  }
+  const onlyAnswerLeft = session.closed.length === problem.choices.length - 1;
   return {
-    ignored: false,
-    wiggle: false,
-    correct: true,
-    partial: false,
-    hintLevel: session.hintLevel,
-    triesUntilCorrect,
-    tripDone: false,
+    correct: false,
+    hint: session.misses === 1 ? 'retry' : 'count',
+    ...(onlyAnswerLeft && { reopened: session.closed.shift() }),
   };
 }
 
-export function advance(session, now) {
-  session.problemIndex += 1;
-  session.combined = false;
-  session.hintLevel = 0;
-  session.missesThisProblem = 0;
-  session.status = 'presenting';
-  session.tripDone = false;
-  session.placed = [];
-  const next = session.problems[session.problemIndex];
-  session.autoCombineAt = next && next.requireCombine ? 0 : now + AUTO_COMBINE_MS;
+export function nextProblem(session) {
+  if (!session.solved || isFinished(session)) return false;
+  session.index += 1;
+  session.misses = 0;
+  session.closed = [];
+  session.solved = false;
+  return true;
+}
+
+/** One to three stars for the visit; finishing always earns one. */
+export function starsFor(tries) {
+  const points = tries.reduce((n, t) => n + (t === 1 ? 2 : t === 2 ? 1 : 0), 0);
+  if (points >= 8) return 3;
+  return points >= 4 ? 2 : 1;
 }

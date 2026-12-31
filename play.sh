@@ -1,7 +1,5 @@
 #!/bin/sh
-# Start Toot-Toot Twenty so an iPad on the same Wi-Fi can play.
-# For the chooser (Toot-Toot and Jump-Jump together): npm run build && npm run preview
-# For Jump-Jump Bunny alone: npm run dev:jjb
+# Build all three games and serve them, so an iPad on the same Wi-Fi can play.
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 if command -v npm >/dev/null 2>&1; then
   PATH_OK=1
@@ -10,7 +8,7 @@ else
   if [ -x "$NODE_BIN/npm" ]; then
     export PATH="$NODE_BIN:$PATH"
   else
-    echo "Node.js 20+ is required. Install from https://nodejs.org then run: npm install && npm run dev"
+    echo "Node.js 20+ is required. Install from https://nodejs.org then run this again."
     exit 1
   fi
 fi
@@ -18,5 +16,6 @@ cd "$ROOT"
 if [ ! -d node_modules ]; then
   npm install
 fi
-echo "On the iPad, open Safari to the Network URL printed below (not localhost)."
-exec npm run dev
+npm run build || exit 1
+echo "On the iPad, open Safari to the Network address printed below (not localhost)."
+exec npm run preview

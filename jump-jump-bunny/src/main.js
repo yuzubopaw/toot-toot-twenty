@@ -1,35 +1,35 @@
-import './styles/tokens.css';
 import './styles/base.css';
-import './styles/layout.css';
-import './styles/components.css';
+import './styles/screens.css';
+import './styles/play.css';
 import { boot } from './app/App.js';
+import { imageUrl } from './ui/dom.js';
 
-function syncAppHeight() {
-  const vv = window.visualViewport;
-  const h = vv ? vv.height : window.innerHeight;
-  const w = vv ? vv.width : window.innerWidth;
-  const t = vv ? vv.offsetTop : 0;
-  const l = vv ? vv.offsetLeft : 0;
-  const root = document.documentElement;
-  root.style.setProperty('--app-height', `${Math.round(h)}px`);
-  root.style.setProperty('--app-width', `${Math.round(w)}px`);
-  root.style.setProperty('--app-top', `${Math.round(t)}px`);
-  root.style.setProperty('--app-left', `${Math.round(l)}px`);
+/** Follow the really visible area: Safari's bars and zoom change it. */
+function syncSize() {
+  const view = window.visualViewport;
+  const set = (name, value) => document.documentElement.style.setProperty(name, `${Math.floor(value)}px`);
+  set('--app-width', view?.width ?? window.innerWidth);
+  set('--app-height', view?.height ?? window.innerHeight);
+  set('--app-top', view?.offsetTop ?? 0);
+  set('--app-left', view?.offsetLeft ?? 0);
 }
 
-syncAppHeight();
-window.addEventListener('resize', syncAppHeight);
-if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', syncAppHeight);
-  window.visualViewport.addEventListener('scroll', syncAppHeight);
+syncSize();
+const app = boot(document.getElementById('app'));
+const onResize = () => {
+  syncSize();
+  app.resize();
+};
+window.addEventListener('resize', onResize);
+window.visualViewport?.addEventListener('resize', onResize);
+window.visualViewport?.addEventListener('scroll', syncSize);
+
+// No pinch zoom in the middle of a game.
+document.addEventListener('touchmove', (event) => {
+  if (event.touches.length > 1) event.preventDefault();
+}, { passive: false });
+
+// Pictures the first round needs, so nothing pops in late.
+for (const name of ['pad-lily', 'pad-flower', 'stone-sun', 'carrot', 'basket-ten', 'bunny-cheer', 'bunny-sit', 'friend-cocoa', 'friend-peach', 'friend-lavender', 'sparkle', 'petal', 'dust-puff']) {
+  new window.Image().src = imageUrl(name);
 }
-
-document.addEventListener(
-  'touchmove',
-  (event) => {
-    if (event.touches && event.touches.length > 1) event.preventDefault();
-  },
-  { passive: false },
-);
-
-boot(document.getElementById('app'));

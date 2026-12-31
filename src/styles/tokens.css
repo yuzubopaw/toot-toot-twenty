@@ -1,27 +1,46 @@
 :root {
-  --color-sky: #5ec8f0;
-  --color-sky-deep: #3eb4e8;
-  --color-grass: #7ed957;
-  --color-grass-deep: #4caf50;
-  --color-hill: #62c44a;
-  --color-hill-deep: #3d9a3a;
-  --color-track: #8b5a2b;
-  --color-engine-red: #e85d4c;
-  --color-engine-yellow: #f5c542;
-  --color-engine-blue: #4a90d9;
-  --color-pink: #f4a6c3;
-  --color-cream: #fff8e7;
-  --color-ink: #1a1a1a;
-  --color-success: #2e8b57;
-  --color-retry: #e6a817;
-  --color-lock: #6b6b6b;
-  --color-cloud: #ffffff;
-  --shadow-soft: 0 8px 0 rgba(26, 26, 26, 0.14);
-  --radius-lg: 28px;
-  --radius-md: 18px;
-  --font: Fredoka, ui-rounded, "Nunito", "Trebuchet MS", sans-serif;
-  --hit-answer: 104px;
-  --hit-chrome: 64px;
-  --gap-answers: 14px;
-  --outline: 4px solid var(--color-ink);
+  --sky: #58c4f6;
+  --red: #e85d4c;
+  --red-deep: #c23f30;
+  --blue: #3f8fdc;
+  --blue-deep: #2567ab;
+  --yellow: #f5c542;
+  --cream: #fff8e7;
+  --green: #5cc463;
+  --green-deep: #2f8a3a;
+  --amber: #f0a020;
+  --ink: #1e1b18;
+  --line: 4px solid var(--ink);
+  --font: Fredoka, ui-rounded, 'Trebuchet MS', sans-serif;
+  --drop: 0 6px 0 rgba(30, 27, 24, 0.22);
+
+  /* Every size below comes from the visible height, so browser bars never hide anything. */
+  --app-width: 100vw;
+  --app-height: 100vh;
+  --edge: 20px;
+  --edge-y: 12px;
+  --gap: 10px;
+  --chrome: 64px;
+  --sum: clamp(76px, calc(var(--app-height) * 0.135), 112px);
+  --answers: clamp(92px, calc(var(--app-height) * 0.155), 128px);
+  --track: clamp(112px, calc(var(--app-height) * 0.215), 180px);
+}
+
+[data-layout='stacked'] {
+  --edge: 10px;
+  --edge-y: 8px;
+  --gap: 8px;
+  --chrome: 56px;
+  --sum: clamp(58px, calc(var(--app-height) * 0.09), 108px);
+  --answers: clamp(88px, calc(var(--app-height) * 0.115), 124px);
+  --track: clamp(88px, min(calc(var(--app-height) * 0.155), calc(var(--app-width) * 0.27)), 168px);
+}
+
+[data-layout='compact'] {
+  --edge: 12px;
+  --edge-y: 6px;
+  --gap: 6px;
+  --chrome: 56px;
+  --sum: 58px;
+  --track: clamp(66px, calc(var(--app-height) * 0.21), 84px);
 }

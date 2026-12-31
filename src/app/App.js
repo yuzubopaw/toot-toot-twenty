@@ -1,125 +1,92 @@
-import { load, persist } from './storage/save.js';
+import { createSound } from '../../shared/sound.js';
+import { createScenery } from '../ui/Scenery.js';
+import { showMuted } from '../ui/buttons.js';
+import { h } from '../ui/dom.js';
+import { holdTaps } from './input/pointer.js';
 import { computeLayout, viewportSize } from './layoutMode.js';
-import { createAudioManager } from './audio/AudioManager.js';
-import { desktopCheatsEnabled } from './input/pointer.js';
-import { applyMuteButtonState } from '../ui/MuteButton.js';
-import { renderTitleScreen } from './screens/TitleScreen.js';
+import { load, persist } from './storage/save.js';
+import { renderEndScreen } from './screens/EndScreen.js';
 import { renderMapScreen } from './screens/MapScreen.js';
 import { renderSettingsScreen } from './screens/SettingsScreen.js';
-import { renderTripScreen } from './screens/TripScreen.js';
-import { renderParadeScreen } from './screens/ParadeScreen.js';
 import { renderShedScreen } from './screens/ShedScreen.js';
+import { renderTitleScreen } from './screens/TitleScreen.js';
+import { renderTripScreen } from './screens/TripScreen.js';
+
+const SCREENS = {
+  title: renderTitleScreen,
+  map: renderMapScreen,
+  trip: renderTripScreen,
+  end: renderEndScreen,
+  settings: renderSettingsScreen,
+  shed: renderShedScreen,
+};
+/** A quick double tap must not press the next screen; one tap never can (see pointer.js). */
+const NEW_SCREEN_HOLD_MS = 150;
 
 export function boot(appEl) {
   const save = load();
-  const stack = [{ name: 'title', params: {} }];
-  let cleanup = null;
-  const captionEl = document.createElement('div');
-  captionEl.className = 'caption';
-  captionEl.setAttribute('aria-hidden', 'true');
+  const sound = createSound({ getSettings: () => save.settings });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement;
+  const holder = h('div', 'screen-holder');
+  let leave = null;
 
   const ctx = {
     save,
-    audio: null,
-    features: null,
+    sound,
     show,
-    close,
-    render,
+    persist: () => persist(save),
     toggleMute,
     reduceMotion,
+    applyMotion,
   };
 
-  ctx.audio = createAudioManager({
-    getSettings: () => save.settings,
-    getReduceMotion: reduceMotion,
-    captionEl,
-  });
-
   function reduceMotion() {
-    if (save.settings.motion === 'on') return true;
-    if (save.settings.motion === 'off') return false;
-    try {
-      return matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch {
-      return false;
-    }
+    return save.settings.motion === 'on' || (save.settings.motion !== 'off' && calm.matches);
   }
 
-  function syncMuteButtons() {
-    const muted = Boolean(save.settings.muted);
-    appEl.querySelectorAll('[data-mute-btn]').forEach((btn) => applyMuteButtonState(btn, muted));
+  function applyMotion() {
+    root.classList.toggle('reduce-motion', reduceMotion());
   }
 
   function toggleMute() {
     save.settings.muted = !save.settings.muted;
     persist(save);
-    ctx.audio.setMuted?.();
-    ctx.audio.stopBed?.();
-    const top = stack[stack.length - 1];
-    if (top.name !== 'trip') render();
-    else syncMuteButtons();
+    sound.setMuted();
+    holder.querySelectorAll('[data-mute]').forEach((btn) => showMuted(btn, save.settings.muted));
   }
 
+  /** Every screen returns what must stop when the child leaves it. */
   function show(name, params = {}) {
-    ctx.audio.unlock?.().catch(() => {});
-    if (name === 'title') stack.splice(0, stack.length, { name, params });
-    else stack.push({ name, params });
-    render();
+    leave?.();
+    sound.stopVoice();
+    holdTaps(NEW_SCREEN_HOLD_MS);
+    const screen = h('div', `screen ${name}-screen`);
+    holder.replaceChildren(screen);
+    leave = SCREENS[name](screen, ctx, params);
   }
 
-  function close() {
-    if (stack.length > 1) stack.pop();
-    render();
+  function fitWindow() {
+    const { width, height, top, left } = viewportSize();
+    root.dataset.layout = computeLayout(width, height);
+    root.style.setProperty('--app-width', `${width}px`);
+    root.style.setProperty('--app-height', `${height}px`);
+    root.style.setProperty('--app-top', `${top}px`);
+    root.style.setProperty('--app-left', `${left}px`);
   }
 
-  function applyLayout() {
-    const { width, height } = viewportSize();
-    const layout = computeLayout(width, height);
-    document.documentElement.dataset.layout = layout;
-    document.documentElement.classList.toggle('reduce-motion', reduceMotion());
-  }
+  window.addEventListener('resize', fitWindow);
+  window.visualViewport?.addEventListener('resize', fitWindow);
+  window.visualViewport?.addEventListener('scroll', fitWindow);
+  calm.addEventListener('change', applyMotion);
+  // iPad allows sound and speech only from a tap.
+  for (const type of ['pointerup', 'click']) document.addEventListener(type, () => sound.unlock(), true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sound.stopVoice();
+  });
 
-  function render() {
-    if (cleanup) {
-      cleanup();
-      cleanup = null;
-    }
-    applyLayout();
-    const top = stack[stack.length - 1];
-    const shell = document.createElement('div');
-    shell.className = 'shell';
-    appEl.innerHTML = '';
-    appEl.appendChild(shell);
-    shell.appendChild(captionEl);
-    const inner = document.createElement('div');
-    inner.style.cssText = 'position:relative;width:100%;height:100%;';
-    shell.appendChild(inner);
-
-    ctx.audio.stopBed?.();
-    if (top.name === 'title') renderTitleScreen(inner, ctx);
-    else if (top.name === 'map') renderMapScreen(inner, ctx);
-    else if (top.name === 'settings') renderSettingsScreen(inner, ctx);
-    else if (top.name === 'trip') cleanup = renderTripScreen(inner, ctx, top.params) || null;
-    else if (top.name === 'parade') cleanup = renderParadeScreen(inner, ctx, top.params) || null;
-    else if (top.name === 'shed') renderShedScreen(inner, ctx);
-  }
-
-  function onViewportChange() {
-    applyLayout();
-    const top = stack[stack.length - 1];
-    if (top.name !== 'trip') render();
-  }
-  window.addEventListener('resize', onViewportChange);
-  window.visualViewport?.addEventListener('resize', onViewportChange);
-
-  if (desktopCheatsEnabled()) {
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'm' || e.key === 'M') {
-        toggleMute();
-      }
-    });
-  }
-
-  render();
-  return ctx;
+  fitWindow();
+  applyMotion();
+  appEl.replaceChildren(h('div', 'shell', createScenery(), holder));
+  show('title');
 }

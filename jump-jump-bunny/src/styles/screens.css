@@ -1,0 +1,426 @@
+/* ---------- title ---------- */
+
+.title {
+  --horizon: 40%;
+}
+
+.wordmark {
+  flex: none;
+  margin: 0;
+  padding: 0 12px;
+  text-align: center;
+  font-size: min(13.5vmin, calc(var(--app-width) * 0.145), 112px);
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.09em 0 var(--ink);
+}
+
+/* On a short, wide phone the name shares the row with the buttons. */
+.title[data-mode="compact"] .wordmark {
+  height: 0;
+  font-size: min(50px, calc(var(--app-width) * 0.06));
+  transform: translateY(-1.15em);
+}
+
+.wordmark span {
+  display: inline-block;
+}
+
+.wordmark span:last-child {
+  color: var(--pink);
+}
+
+.title-scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 1vmin 14px 14px;
+  container-type: size;
+}
+
+.title-start {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.title-start > * {
+  position: absolute;
+}
+
+.title-tree {
+  left: max(0px, 50cqw - 78cqh);
+  bottom: 18%;
+  height: min(74%, 60cqw);
+}
+
+.title-burrow {
+  right: max(0px, 50cqw - 76cqh);
+  bottom: 20%;
+  height: min(46%, 34cqw);
+}
+
+.title-bunny {
+  left: 50%;
+  bottom: 22%;
+  height: min(66%, 90cqw);
+  aspect-ratio: 280 / 380;
+  transform: translateX(-50%);
+}
+
+.title-bunny .bunny,
+.parade-bunny .bunny {
+  height: 100%;
+}
+
+.title-bunny .hero-shadow,
+.parade-bunny .hero-shadow {
+  bottom: 3%;
+  left: 22%;
+  width: 56%;
+  height: 7%;
+}
+
+.play-button {
+  left: 50%;
+  bottom: 0;
+  width: min(30cqh, 34cqw, 170px);
+  aspect-ratio: 1;
+  padding: min(5cqh, 28px);
+  border: var(--line);
+  border-width: 5px;
+  border-radius: 50%;
+  background: linear-gradient(#ff9cc2, #ec5b93);
+  box-shadow: var(--raised);
+  translate: -50% 0;
+  animation: beckon 1.6s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  50% { transform: scale(1.07); }
+}
+
+/* ---------- map ---------- */
+
+.map {
+  --horizon: 30%;
+}
+
+/* Plain sky: the sun and clouds would sit behind the badges. */
+.map .scene-sky {
+  background: linear-gradient(#ffeaf3, #ffd8e9 40%);
+}
+
+.map .chrome {
+  display: grid;
+  grid-template: auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 18px;
+}
+
+/* Tall screens: the badges have a row to themselves. */
+.map[data-mode="stacked"] .levels {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.map[data-mode="stacked"] .chrome-end {
+  grid-column: 3;
+}
+
+.levels {
+  --between: clamp(14px, 2.6vmin, 26px);
+  display: flex;
+  justify-content: center;
+  gap: var(--between);
+  padding: 0 8px;
+}
+
+.levels .level-badge {
+  width: min(168px, calc((100% - 3 * var(--between)) / 4));
+}
+
+.level-badge {
+  position: relative;
+  aspect-ratio: 220 / 120;
+  border-radius: 26px;
+}
+
+.level-badge img:first-child {
+  width: 100%;
+}
+
+.level-badge.is-current::before {
+  content: "";
+  position: absolute;
+  inset: 2% -1%;
+  z-index: -1;
+  border-radius: 40%;
+  background: #fff;
+  box-shadow: 0 0 0 4px var(--rose), 0 0 0 7px var(--ink);
+}
+
+.badge-sparkle {
+  display: none;
+  position: absolute;
+  top: -22%;
+  right: -8%;
+  width: 42%;
+}
+
+.level-badge.is-invited .badge-sparkle {
+  display: block;
+  animation: twinkle 1.1s ease-in-out infinite;
+}
+
+.level-badge.is-invited {
+  animation: beckon 1.1s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% { transform: scale(1.35) rotate(25deg); }
+}
+
+.map-grid {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  padding: 14px max(14px, calc((100% - var(--row, 100%)) / 2));
+}
+
+.map-card {
+  position: relative;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  border-radius: 32px;
+  box-shadow: 0 6px 0 rgba(58, 32, 48, 0.3);
+}
+
+.map-card img {
+  position: absolute;
+  max-width: none;
+}
+
+.map-card:active {
+  transform: scale(0.96);
+}
+
+.map-card.is-next {
+  animation: bob 1.8s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% { transform: translateY(-6px); }
+}
+
+/* ---------- end of a visit ---------- */
+
+.parade {
+  --horizon: 38%;
+}
+
+.parade-scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.parade-scene > img {
+  position: absolute;
+}
+
+.parade-tree {
+  left: 1%;
+  bottom: 26%;
+  height: min(70%, 62cqw);
+}
+
+.parade-burrow {
+  right: 1%;
+  bottom: 28%;
+  height: min(48%, 40cqw);
+}
+
+.parade-line {
+  position: absolute;
+  right: 0;
+  bottom: 4%;
+  left: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+}
+
+.parade-bunny {
+  position: relative;
+  height: min(62cqh, 33cqw);
+  aspect-ratio: 280 / 380;
+  margin: 0 -0.5cqw;
+}
+
+.parade-actions {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 4vmin, 40px);
+  padding: 6px 12px 18px;
+}
+
+.big-btn {
+  width: clamp(88px, 26vmin, 190px);
+  height: clamp(80px, 22vmin, 150px);
+  padding: 2.4vmin;
+  border: var(--line);
+  border-width: 5px;
+  border-radius: 34px;
+  background: linear-gradient(#fff, var(--blush));
+  box-shadow: var(--raised);
+}
+
+.big-btn.is-go {
+  background: linear-gradient(#ff9cc2, #ec5b93);
+}
+
+.big-btn.is-map {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 4px;
+  padding: 10px;
+}
+
+/* The middle of a card picture, without its spare scenery. */
+.mini-card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.mini-card img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 215%;
+  translate: -50.6% -52.3%;
+}
+
+.level-badge.is-big {
+  width: clamp(110px, 32vmin, 230px);
+}
+
+/* Short and wide: the scene reaches up between the top buttons. */
+.parade[data-mode="compact"] .parade-scene {
+  margin-top: -40px;
+}
+
+.parade[data-mode="compact"] .parade-bunny {
+  height: min(72cqh, 24cqw);
+}
+
+/* ---------- grown-ups ---------- */
+
+.settings {
+  --horizon: 20%;
+}
+
+.settings-title {
+  flex: 1;
+  margin: 0;
+  align-self: center;
+  text-align: center;
+  font-size: 26px;
+}
+
+.settings-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 12px 14px 20px;
+}
+
+.settings-row {
+  margin-bottom: 12px;
+  padding: 10px 16px 14px;
+  border: var(--line);
+  border-radius: 24px;
+  background: var(--cream);
+}
+
+.settings-row h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.settings-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.settings-level {
+  width: 104px;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.settings-level .level-badge {
+  z-index: 0;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.option {
+  min-height: 56px;
+  padding: 8px 20px;
+  border: var(--line);
+  border-radius: 20px;
+  background: #fff;
+  font-size: 19px;
+}
+
+.option.is-current {
+  background: #b8f0cf;
+  box-shadow: inset 0 0 0 4px var(--green);
+}
+
+.option.is-reset {
+  background: #ffe2c2;
+}
+
+.option.is-holding {
+  background: linear-gradient(90deg, var(--amber) 50%, #ffe2c2 50%) 100% 0 / 200% 100%;
+  animation: fill 2s linear forwards;
+}
+
+@keyframes fill {
+  to { background-position: 0 0; }
+}
+
+.dialog.is-words {
+  flex-direction: column;
+  align-items: center;
+  max-width: 90%;
+  font-size: 22px;
+  text-align: center;
+}
+
+.dialog.is-words p {
+  margin: 0;
+}
