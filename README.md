@@ -39,6 +39,19 @@ Or run `sh play.sh`, which does all of this. Open the address it prints (usually
 
 To work on one game: `npm run dev` (Toot-Toot), `npm run dev:jjb` (Jump-Jump), `npm run dev:oic` (Oh-No).
 
+## Publish to the web
+
+Publishing is automated in two ways:
+
+1. **One command from this Mac:**
+   ```bash
+   sh publish.sh "Short summary of changes"
+   ```
+   (or `sh publish.sh` / `npm run deploy` when changes are already committed on `main`).
+   It runs all unit tests, ESLint, the full production build, and the Chrome `/yuzubomath/` smoke test, pushes `main` to `yuzubopaw/toot-toot-twenty`, updates `yuzubomath/` on `yuzubopaw/yuzubopaw.github.io`, and verifies that `https://yuzubopaw.github.io/yuzubomath/` serves the new bundle.
+2. **Automatic GitHub Actions deploy:**
+   Every push or merged pull request to `main` on `yuzubopaw/toot-toot-twenty` runs `.github/workflows/pages.yml`, which tests, builds and syncs `dist/` into `yuzubopaw/yuzubopaw.github.io/yuzubomath` using `PAGES_DEPLOY_KEY`.
+
 ## Where things are
 
 - `src/`, `public/`, `tests/`: Toot-Toot Express
@@ -47,3 +60,4 @@ To work on one game: `npm run dev` (Toot-Toot), `npm run dev:jjb` (Jump-Jump), `
 - `site/`: the first page
 - `docs/`: how each game teaches and behaves
 - `scripts/smoke-*.mjs`: play the built games in Chrome and report problems
+- `scripts/publish.mjs`, `publish.sh`: one-step test, build, push and live publish
